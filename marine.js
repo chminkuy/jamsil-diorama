@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r54'
-import {capacity,visibleCount,layers} from './schools.js?v=r54'
-import {poolLight,shadows} from './water-light.js?v=r54'
-import {breathing,finishSkin} from './fish-detail.js?v=r54'
-import {modelNames, specimen} from './fish-models.js?v=r54'
-import {createSplash} from './splash.js?v=r54'
+import {schoolDynamics} from './flocking.js?v=r56'
+import {capacity,visibleCount,layers} from './schools.js?v=r56'
+import {poolLight,shadows} from './water-light.js?v=r56'
+import {breathing,finishSkin} from './fish-detail.js?v=r56'
+import {modelNames, specimen} from './fish-models.js?v=r56'
+import {createSplash} from './splash.js?v=r56'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -1397,6 +1397,18 @@ function fauna(T,scene,mobile,fresh) {
   ].map(p=>new V(...p)),false,'catmullrom',.42);
   const penguinHomes=[[-2.35,0], [2.48,1]];
   const head=new V(),penguinHead=[];
+  // Fast swimming under the surface leaves a churn of bubbles behind the bird.
+  const penguinPrev={},penguinFast=1.5;
+  function penguinWake(key,t,dx,dy,dz){
+    const prev=penguinPrev[key]
+    if(!prev){penguinPrev[key]={t,p:rig.position.clone()};return}
+    const dt=t-prev.t
+    const speed=dt>0&&dt<.5?rig.position.distanceTo(prev.p)/dt:0
+    prev.t=t;prev.p.copy(rig.position)
+    if(rig.position.y>2.2-.06||speed<=penguinFast)return
+    const k=min(1,(speed-penguinFast)/penguinFast),len=hypot(dx,dy,dz)||1
+    tank[6].splash.wake(rig.position.x,rig.position.y+.1,rig.position.z,dt*(160+320*k),dx/len*speed,dy/len*speed,dz/len*speed)
+  }
   add(6,'penguin',2,(t,i)=>{
     const u=((t/(i?14.2:15.8)+i*.47+.053)%1);
     const dist=smooth((u-.082)/.844);
@@ -1421,6 +1433,7 @@ function fauna(T,scene,mobile,fresh) {
       else if(was<lvl&&head.y>=lvl)tank[6].splash.burst(head.x,head.z,.55,direction.x*sign*.2,direction.z*.2,true)
     }
     penguinHead[i]=head.y
+    penguinWake(i,t,direction.x*sign,direction.y,direction.z)
   },true);
   const colony=[[-5.4,-1.63,.22],[-4.7,-2.19,.56],[-3.97,-2.01,-.43],[-.83,-1.79,1.09],[.06,-1.52,-.66],[.48,-2.51,-.22],[3.8,-1.67,.43],[4.43,-1.73,-.58],[5.39,-2.32,-.26]];
   add(6,'penguin',colony.length,(t,i)=>{
@@ -1437,6 +1450,7 @@ function fauna(T,scene,mobile,fresh) {
     direction.set(s*(4.62-i*.42)*cos(u),.49*cos(2*u+i),-.99*sin(u));
     rig.rotation.set(atan2(hypot(direction.x,direction.z),direction.y),atan2(direction.x,direction.z),.313*sin(u*1.74),'YXZ');
     rig.scale.setScalar(.926+.067*i);
+    penguinWake('s'+i,t,direction.x,direction.y,direction.z)
   },true);
     solo(2,'zebra',.984,(p,t)=>p.set(8.72*sin(t*.136+.31),1.81+.245*sin(t*.27),2.36+1.42*cos(t*.136+.31)));
     solo(2,'bowmouth',.971,(p,t)=>p.set(-8.52*sin(t*.148+.742),2.247+.23*cos(t*.26),.074+1.1*cos(t*.148+.742)));
@@ -1515,14 +1529,14 @@ function fauna(T,scene,mobile,fresh) {
     shoal(10,'cardinal',8,.26,[4.3,1.8,1.6],[.9,.3,.5],.25,2.4,1.5);
     shoal(10,'goby',3,.26,[4.3,.8,1.3],[.6,.12,.3],-.32,3.3,2);
     rest(10,'stonefish',.62,[[4.1,.5,1.5,.6]]);
-    solo(11,'turtle',.702,(p,t)=>p.set(4.57*sin(.166*t-.17),2.96+.47*cos(.316*t),.316+1.53*cos(.166*t-.17)));
-    solo(11,'green',.78,loop([-.3,2.2,-.6],[4.7,.4,1.4],-.15,2.1));
+    solo(11,'turtle',.702,(p,t)=>p.set(4.57*sin(.166*t-.17),2.96+.47*cos(.316*t),.6+1.3*cos(.166*t-.17)));
+    solo(11,'green',.78,loop([-.3,2.2,.5],[4.7,.4,1.2],-.15,2.1));
     solo(11,'nurse',.66,loop([.2,.55,.8],[4.6,.1,1.2],.1,1.4));
     solo(11,'redray',.5,loop([-.4,.4,1.3],[4.4,.06,.9],-.12,3.8));
-    shoal(11,'remora',3,.42,[0,1.8,0],[4.5,.6,1.3],.17,.8,2.4);
+    shoal(11,'remora',3,.42,[0,1.8,.3],[4.5,.6,1.1],.17,.8,2.4);
     shoal(11,'grunt',14,.38,[.2,3.6,.6],[4.9,.5,1.1],-.19,2.6,1.6);
-    solo(11,'wrasse',1.583,(p,t)=>p.set(-4.835*sin(.177*t-.362),1.78+.408*sin(.298*t),.081+1.759*cos(.177*t-.362)));
-    shoal(11,'jack',24,.504,[0,2.956,-1.46],[5.281,1.46,1.25],.187,-.92,1.71);
+    solo(11,'wrasse',1.583,(p,t)=>p.set(-4.835*sin(.177*t-.362),1.78+.408*sin(.298*t),.55+1.35*cos(.177*t-.362)));
+    shoal(11,'jack',24,.504,[0,2.956,.55],[5.281,1.46,1.0],.187,-.92,1.71);
     // Play ocean: cloudy catsharks cruise above a shallow touch-pool floor.
     solo(14,'bamboo',1.1,loop([.16,1.7,-.6],[4.51,.27,1.43],.169,.52));
     solo(14,'catshark',1.0,(p,t)=>p.set(-4.57*sin(.168*t-.07),.7+.15*cos(.352*t),.453+1.54*cos(.168*t-.07)));
