@@ -179,5 +179,15 @@
 <p class="credit">키보드로는 방향키로 회전하고 +와 −로 확대·축소합니다. Home 키를 누르면 전경으로 돌아옵니다.</p>
 </article>
 </dialog>
+<script>
+// version.json is written at deploy time by stamp-version.sh; a plain checkout has none.
+// This runs on its own so a cached or failing main.js cannot leave the panel at '확인 중…'.
+fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{
+  const at=id=>document.getElementById(id)
+  at('buildVersion').textContent=v.version+(v.dirty?' (수정 중)':'')
+  at('buildCommit').textContent=v.commit;at('buildCommit').title=v.subject||''
+  at('buildDate').textContent=v.date
+}).catch(()=>{document.getElementById('buildVersion').textContent='로컬 개발본 (버전 정보 없음)'})
+</script>
 <script type="module" src="./main.js"></script>
 </body></html>

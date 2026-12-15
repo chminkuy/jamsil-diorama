@@ -1,1 +1,1 @@
-{"version":"r28","commit":"137dac8","date":"2026-12-15","subject":"Show the deployed version and commit in the settings panel","dirty":false}
+{"version":"r29","commit":"b3d10b1","date":"2026-12-15","subject":"Fill the version panel from index.html so a cached main.js cannot leave it pending","dirty":false}
