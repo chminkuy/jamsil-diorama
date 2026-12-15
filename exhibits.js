@@ -82,6 +82,18 @@ export function habitat(g,b,i,time){
       coastCliff(g,rnd,time)
     }
   }
+  if(i===4){
+    // Violet reef floor: boulders, rubble and a pebble bed under the jellies.
+    for(let k=0;k<40;k++){
+      const x=13*(rnd()-.5),z=-3.2+6.4*rnd(),r=.15+.5*rnd()**1.5
+      rock([0x2b2160,0x3a2d78,0x241a52,0x4a3a8c][k%4],x,r*.22,z,r*1.4,r*.7,r,rnd()*.3)
+    }
+    for(let k=0;k<260;k++){
+      const r=.03+.1*rnd()**1.8
+      rock([0x5a4aa0,0x7466b8,0x3e3282,0x8c7ccc][k%4],13*(rnd()-.5),.03,-3.2+6.4*rnd(),r*1.3,r*.65,r,rnd()*.3)
+    }
+    jellyGarden(g,rnd,time)
+  }
   if(i===11){
     // Carved head and staggered stone pavement in the sea turtle pool.
     const stone=0x879b7b
@@ -147,6 +159,23 @@ export function habitat(g,b,i,time){
     mesh.setMatrixAt(k,o.matrix);mesh.setColorAt(k,color.set(c))
   })
   g.add(mesh)
+}
+
+// Glowing kelp, sea fans and algae tufts on the jellyfish gallery floor,
+// thicker along the back wall and the sides.
+function jellyGarden(g,rnd,time){
+  const k=studio(g,time),{blade,cluster}=k
+  const kelp=[0x3fb5b0,0x6a8fe0,0x8a6ad8,0xb472d8,0x4fd0c0]
+  for(let c=0;c<26;c++){
+    const edge=c%2?-1:1,cx=c<10?13*(rnd()-.5):edge*(5.4+1.3*rnd()),cz=c<10?-3.1+.3*rnd():-3+5.6*rnd()
+    const n=14+(rnd()*10|0)
+    for(let j=0;j<n;j++){
+      const a=rnd()*tau,d=.4*rnd()**.7
+      blade('ribbon',kelp[j%5],cx+d*cos(a),.03,cz+d*sin(a),[(rnd()-.5)*.5,1,(rnd()-.5)*.4],[0,0,1],.5+(c<10?1.3:.7)*rnd(),.04+.025*rnd(),'drift')
+    }
+    cluster([0x5fd0c8,0x9a7ae6,0xd08ae8],cx,.35,cz,.25,.15,.2,6,.15,rnd,'drift',6)
+  }
+  k.finish()
 }
 
 // Seagrass meadow and algae fronds on the sea turtle pavement, in patches that

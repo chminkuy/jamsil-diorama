@@ -412,7 +412,7 @@ export function createAqua(mobile){
         if(id===1||id===15)colonies(g,b,id,time,mobile)
         if(id>=7&&id<=9)riverplants(T,g,id,mobile,time)
         if(id===9){const rails=studio(deck);riverWalk(deck,rails);rails.finish()}
-        if([2,6,10,11,14].includes(id))habitat(g,b,id,time)
+        if([2,4,6,10,11,14].includes(id))habitat(g,b,id,time)
       }
       const walls=studio(deck)
       if(id===3)passage(g,b,deck,walls)
