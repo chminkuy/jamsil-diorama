@@ -5,59 +5,7 @@ import {studio,tau,rng} from './indoor-kit.js'
 export function garden(T,root,mobile,asset){
   const {sin,cos,PI}=Math, random=rng(772),pick=a=>a[Math.floor(random()*a.length)]
   const lamp='lamp', dark=0x060716, navy=0x0e132c, copper=0xc1804d, clock={value:0}
-  // What lies on the floor of a round bowl is drawn where the eye sees it:
-  // through the flat surface by Snell's law (solved along the eye ray), or
-  // through the curved side wall, which widens it like a cylindrical lens.
-  const bowls=[]
-  for(const s of [-1,1])for(let i=0;i<3;i++)for(let j=0;j<3;j++)bowls.push(new T.Vector2(s*(1.38+1.72*j),-16.36-1.586*i))
-  const dry=studio(root,clock),wet=studio(root,clock,{uniforms:{bowls:{value:bowls}},glsl:`
-    uniform vec2 bowls[${bowls.length}];
-    const float N=1.333,S=1.292,R=.35;
-    // Where the ray from p to the eye leaves the flat surface, and the image.
-    vec3 surface(vec3 p,vec3 e,out vec3 H){
-      float d=S-p.y,h=e.y-S;
-      vec2 D=p.xz-e.xz;float rho=length(D);
-      vec2 dir=rho>1e-5?D/rho:vec2(1.,0.);
-      float lo=0.,hi=rho;
-      for(int k=0;k<14;k++){
-        float x=.5*(lo+hi),u=rho-x;
-        if(x/sqrt(x*x+h*h)>N*u/sqrt(u*u+d*d))hi=x;else lo=x;
-      }
-      float x=.5*(lo+hi),u=rho-x;
-      H=vec3(e.x+dir.x*x,S,e.z+dir.y*x);
-      return H+normalize(H-e)*sqrt(u*u+d*d)/N;
-    }
-    // The instance's origin picks the bowl and the path, so that a petal
-    // is never split between the surface and the side wall.
-    vec3 bend(vec3 p,vec3 e,vec3 o){
-      if(S-p.y<=0.)return p;
-      vec2 c=bowls[0];float best=1e9;
-      for(int i=0;i<${bowls.length};i++){
-        vec2 q=o.xz-bowls[i];
-        if(dot(q,q)<best){best=dot(q,q);c=bowls[i];}
-      }
-      if(e.y-S>.002&&S-o.y>0.){
-        vec3 H;surface(o,e,H);
-        if(length(H.xz-c)<R*.985)return surface(p,e,H);
-      }
-      vec2 toC=c-e.xz;float De=length(toC)-R;
-      if(De<.02)return p;
-      vec2 v=toC/(De+R),w=vec2(-v.y,v.x),q=p.xz-c;
-      float a=dot(q,v),b=dot(q,w),s=max(R+a,.002);
-      // A curved water surface (paraxial): image depth behind the front wall
-      // and its lateral magnification, kept at the object's depth so that the
-      // projection matches while the drawing order stays as it was.
-      float image=1./(N/s-(N-1.)/R),m=N*image/s*(De+s)/(De+image);
-      vec2 xz=c+v*a+w*R*tanh(b*m/R);
-      return vec3(xz.x,e.y+(p.y-e.y)*(De+s)/(De+s/N),xz.y);
-    }`})
-  let {box,rod,put,ball,beam,blade}=dry
-  function underwater(draw){
-    ({box,rod,put,ball,beam,blade}=wet)
-    draw()
-    ;({box,rod,put,ball,beam,blade}=dry)
-  }
-  function finish(){dry.finish();wet.finish()}
+  const {box,rod,put,ball,beam,blade,finish}=studio(root,clock)
   const fish=[],bubbles=[],glass=[],glows=[]
   const c=new T.Color()
   function add(geometry,material,x=0,y=0,z=0){
@@ -418,8 +366,8 @@ export function garden(T,root,mobile,asset){
       const base=round?(blue?0xeef5ff:0xfff1e8):warm?0xffd17e:0xfd9ee4
       if(round){
         // A wreath of cut flowers lies on the floor against the glass,
-        // leaving the bright white floor open in the middle; refraction lifts
-        // it toward the rim as in the gallery. White stones ring the bowl.
+        // leaving the bright white floor open in the middle. White stones
+        // ring the bowl.
         const x=s*(1.38+1.72*j),z=-16.36-1.586*i
         rod(navy,x,.461,z,.43,.92,lamp)
         rod(0x4b597f,x,.926,z,.426,.042,lamp)
@@ -434,11 +382,8 @@ export function garden(T,root,mobile,asset){
           const a=random()*tau,r=.37+.095*random(),q=.012+.011*random()
           put('rock',pick([0xf4f8ff,0xe3e9f2,0xffffff,0xd2dae6]),x+r*cos(a),.972+q*.3,z+r*sin(a),q,q*.6,q*1.1,random()*tau,lamp)
         }
-        underwater(()=>{
-          // The floor is a fine fan so that the bend follows it across.
-          for(let k=0;k<6;k++)rod(base,x,.97+.0001*k,z,.355*(1-k/6),.03,lamp)
-          wreath(x,z,blue?sets.blue:sets.warm)
-        })
+        rod(base,x,.97,z,.355,.03,lamp)
+        wreath(x,z,blue?sets.blue:sets.warm)
         glow(x,1.09,z,1.34,.86,base,.236)
         swim(x,1.095,z,.222,.094,3,gold,true)
         continue

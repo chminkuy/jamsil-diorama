@@ -42,11 +42,7 @@ function blades(){
 let thin
 // Fixed decoration is instanced by shape and material in each room.
 // Pass a {value} clock to let 'sway' blades move with the water.
-// bend, if given, is {uniforms, glsl}: glsl defines vec3 bend(vec3 p,vec3 eye,
-// vec3 origin) in the root's frame, which moves every vertex to where it is
-// seen, as when the decoration lies under water and the eye looks in through
-// the surface. origin is the instance's own, so a petal can take one path whole.
-export function studio(root,clock,bend){
+export function studio(root,clock){
   const object=new T.Object3D(),batches=new Map()
   thin??=blades()
   const geo={twig:new T.CylinderGeometry(.75,1,1,6,1,true),bud:new T.IcosahedronGeometry(1,0),box:new T.BoxGeometry(),round:new T.SphereGeometry(1,14,10),rod:new T.CylinderGeometry(1,1,1,14),rock:new T.DodecahedronGeometry(1,0),cone:new T.CylinderGeometry(.35,1,1,9),...thin}
@@ -67,24 +63,6 @@ export function studio(root,clock,bend){
       transformed.z+=.09*bend*sin(t*.83+ph*1.37);`)
   }
   const materials={wall,lamp,glass,petal,shade,sway}
-  if(bend)for(const [name,m] of Object.entries(materials)){
-    const before=m.onBeforeCompile
-    m.onBeforeCompile=(s,r)=>{
-      before.call(m,s,r)
-      Object.assign(s.uniforms,bend.uniforms)
-      s.vertexShader=bend.glsl+'\n'+s.vertexShader.replace('#include <project_vertex>',`
-        vec4 mvPosition=vec4(transformed,1.);
-        vec3 origin=vec3(0.);
-        #ifdef USE_INSTANCING
-        mvPosition=instanceMatrix*mvPosition;
-        origin=instanceMatrix[3].xyz;
-        #endif
-        mvPosition.xyz=bend(mvPosition.xyz,(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz,origin);
-        mvPosition=modelViewMatrix*mvPosition;
-        gl_Position=projectionMatrix*mvPosition;`)
-    }
-    m.customProgramCacheKey=()=>'bend-'+name
-  }
   const up=new T.Vector3(0,1,0),d=new T.Vector3()
   const ay=new T.Vector3(),az=new T.Vector3(),ax=new T.Vector3(),basis=new T.Matrix4(),turn=new T.Quaternion()
   // Place a petal, leaf or ribbon whose length runs along dir and whose face looks toward face.
