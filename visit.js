@@ -37,12 +37,12 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   function stopFollow(){
     followed=null;tracking.hidden=bar2.hidden=true
     slow=false;slowBtn.setAttribute('aria-pressed','false')
-    if(model?.observe){setZoom(1);model.observe.orbit=0}
+    if(model?.observe){setZoom(1);model.observe.orbit=model.observe.tilt=0}
   }
   $('#obsIn').onclick=()=>setZoom(model.observe.zoom*1.5)
   $('#obsOut').onclick=()=>setZoom(model.observe.zoom/1.5)
   for(const [id,k] of [['obsL',-1],['obsR',1]])$('#'+id).onclick=()=>{
-    model.observe.orbit=Math.min(1.22,Math.max(-1.22,model.observe.orbit+k*.35))
+    model.observe.orbit+=k*.5
   }
   slowBtn.onclick=()=>{slow=!slow;slowBtn.setAttribute('aria-pressed',slow)}
   for(const [id,k] of [['obsPrev',-1],['obsNext',1]])$('#'+id).onclick=()=>{
@@ -186,6 +186,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     step=null;hintUntil=0;return true
   }
   function zoom(scale){
+    if(followed){setZoom(model.observe.zoom/scale);return}
     if(manual())pose.fov=clamp(pose.fov*scale,place==='aqua'?10:29,88)
   }
   function turn(dx,dy){
@@ -219,7 +220,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   }
   intercept(canvas,'pointerdown',e=>{
     if(place==='aqua'&&guide.hide()){tap=null;return}
-    if(!manual())return
+    if(!followed&&!manual())return
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,time:performance.now(),travel:0})
     if(pointers.size>1){tap=null;pointers.forEach(p=>p.travel=500)}
@@ -229,6 +230,11 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     const deltaX=e.clientX-p.x,deltaY=e.clientY-p.y,before=pointers.size===2?pinch():0
     p.x=e.clientX;p.y=e.clientY;p.travel+=Math.hypot(deltaX,deltaY)
     if(before)zoom(before/Math.max(2,pinch()))
+    else if(followed){
+      // A close-up keeps following the animal; dragging swings the camera round it.
+      const o=model.observe
+      o.orbit-=deltaX*.008;o.tilt=clamp(o.tilt+deltaY*.006,-1.1,1.1)
+    }
     else if(e.buttons===2||e.shiftKey)stride(-deltaX*.014,deltaY*.014)
     else turn(deltaX,deltaY)
   })
@@ -265,7 +271,15 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Home','+','-','='].includes(e.key)&&!['KeyW','KeyA','KeyS','KeyD'].includes(e.code))return
     e.preventDefault();e.stopImmediatePropagation()
     if(e.key==='Escape'&&guide?.hide())return
-    if(e.key==='Escape'||e.key==='Home'){leave();return}
+    // Escape only closes the guide; leaving the aquarium takes the back button or Home.
+    if(e.key==='Escape')return
+    if(e.key==='Home'){leave();return}
+    if(followed&&e.key.startsWith('Arrow')){
+      const o=model.observe
+      if(e.key==='ArrowLeft')o.orbit-=.25;else if(e.key==='ArrowRight')o.orbit+=.25
+      else o.tilt=clamp(o.tilt+(e.key==='ArrowUp'?-.15:.15),-1.1,1.1)
+      return
+    }
     if(e.key==='+'||e.key==='='||e.key==='-'){zoom(e.key==='-'?1.25:.8);return}
     if(manual())keys.add(e.code)
   },true)
