@@ -1,6 +1,6 @@
 // Miniature ride mechanisms, relative to the Magic Island survey origin.
 // Geometry is batched by moving part. Only the riders change their poses.
-import { createGuests } from './ride-guests.js?v=r58';
+import { createGuests } from './ride-guests.js?v=r59';
 
 export function createRides(T) {
   const { sin, cos, PI, sqrt, atan2, min, max, abs, floor }=Math;
@@ -398,6 +398,15 @@ export function createRides(T) {
     {part:disc,base:spin,period:41,offset:17,r:spinR,deck:spinDeck,entry:spinEntry,count:20},
     {part:secondBoat,base:coaster,period:14+travel,offset:15.4+(14+travel)/2,boat:true,deck:1.99,count:8}
   ];
+  // Fastest the boats go, measured along the track so riders react to real motion.
+  let boatSpeed=1;
+  {
+    let previous=sample(0);
+    for(let i=1;i<=240;i++){
+      const point=sample(positionAt(travel*i/240));
+      boatSpeed=max(boatSpeed,point.distanceTo(previous)/(travel/240));previous=point;
+    }
+  }
   const crowd=createGuests(T,park,cycles);
   // First-person seats. The seat's local -Z is the line of sight, so yaw PI looks along +Z.
   // Boarding moves the ride clock to the moment the doors close, so the ride starts right away.
@@ -426,19 +435,47 @@ export function createRides(T) {
     const f=min(softStop,max(0,fall-brake));
     const descent=fall<brake?.5*accel*fall*fall:distanceAtBrake+vmax*f*(1-.5*f/softStop);
     gondola.position.y=dropY+dist*climb-descent;
+    // Rider feelings: e = excitement, down = weightless fall, nerve = tense climb, relief = after the peak.
+    {
+      const c=cycles[0],end=brake+softStop*.8;
+      c.e=smooth(fall/.6)*(1-smooth((fall-brake)/(softStop*.8)));
+      c.down=smooth(fall/.4)*(1-smooth((fall-brake)/.8));
+      c.nerve=smooth((t-12)/3)*(1-smooth(fall/.3));
+      c.relief=smooth((fall-end+.6)/1.5);
+    }
     gondola.rotation.y=climb*tau;
     lift.position.y=dropY+dist*(climb-smooth((t-33)/6.7));
     const s=min(1,max(0,(cycles[1].t-12)/41.7));
     pivot.rotation.x=-1.646*sin(s*PI*9)*smooth(s*3.2)*smooth((1-s)*3.72);
     wheel.position.y=-23.35+.68*smooth(s*15)*smooth((1-s)*15);
     wheel.rotation.y=tau*3*easeTurns(s);
+    {
+      const c=cycles[1],env=smooth(s*3.2)*smooth((1-s)*3.72);
+      c.e=env*(.5+.5*abs(cos(s*PI*9)));c.down=env*.5*abs(sin(s*PI*9));
+      c.nerve=smooth((c.t-12)/2)*(1-env);c.relief=smooth((s-.8)/.2);
+    }
     const v=min(1,max(0,(cycles[3].t-12)/28.7)),x=13.75*sin(v*PI*6)*smooth(v*4)*smooth((1-v)*4);
     runner.position.set(x,spinY(x)+.81+.51*smooth(v*12)*smooth((1-v)*12),0);
     runner.rotation.z=Math.atan(.076*x);
     disc.rotation.y=-tau*3*easeTurns(v);
+    {
+      const c=cycles[3],env=smooth(v*4)*smooth((1-v)*4);
+      c.e=env*(.6+.4*abs(cos(v*PI*6)));c.down=0;
+      c.nerve=smooth((c.t-12)/1.5)*(1-env);c.relief=smooth((v-.8)/.2);
+    }
     for(const i of [2,4]){
       const u=positionAt(cycles[i].t-12),car=cycles[i].part;
+      const c=cycles[i],before=c.last||(c.last=new T.Vector3()),dt=seconds-(c.stamp??seconds);
       car.position.copy(sample(u));car.quaternion.copy(roll);
+      if(dt>0&&dt<.2){
+        const dx=(car.position.x-before.x)/dt,dy=(car.position.y-before.y)/dt,dz=(car.position.z-before.z)/dt;
+        const speed=Math.hypot(dx,dy,dz),k=1-Math.exp(-dt*8);
+        if(speed<boatSpeed*3){c.speed=(c.speed||0)+(speed-(c.speed||0))*k;c.climb=(c.climb||0)+(dy-(c.climb||0))*k}
+      }
+      before.copy(car.position);c.stamp=seconds;
+      const run=(c.speed||0)/boatSpeed;
+      c.e=smooth((run-.45)/.45);c.down=smooth(-(c.climb||0)/boatSpeed*1.4-.12);
+      c.nerve=smooth(run/.15)*(1-c.e)*(u>0&&u<1?1:0);c.relief=smooth((u-.94)/.06);
     }
     crowd.update(seconds,camera,quality);
   }
