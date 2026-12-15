@@ -6,7 +6,8 @@ const key=(x,z)=>floor(x/1.25)+64*floor(z/1.25)
 const clamp=(x,lo,hi)=>min(hi,max(lo,x))
 function agent(group){
   return {group,p:new Vector3(),v:new Vector3(),offset:new Vector3(),push:new Vector3(),
-    heading:new Vector3(),length:0,active:false,next:null}
+    heading:new Vector3(),flee:new Vector3(),length:0,active:false,next:null,
+    fear:0,calm:0,alarm:-1,effort:0}
 }
 export function schoolDynamics(room,batches,mobile){
   const swimmers=[],large=[],grid=new Map()
@@ -24,7 +25,15 @@ export function schoolDynamics(room,batches,mobile){
   const depth=room===2?7:room===3?14.5:room===1?3:3.5
   const top=room===2||room===3?8:room===10?3.35:5
   const diff=new Vector3(),center=new Vector3(),alignment=new Vector3()
-  let last=-Infinity,step=0,nextScan=0
+  let last=-Infinity,step=0,nextScan=0,scans=0
+  // A C-start: a fast bend and burst sideways, away from the threat.
+  const FRIGHT=.55
+  function startle(a,away,strength){
+    a.fear=FRIGHT*strength;a.alarm=scans
+    a.flee.copy(away).setY(away.y*.4)
+    if(a.flee.lengthSq()<1e-6)a.flee.set(-a.heading.z,0,a.heading.x)
+    a.flee.normalize()
+  }
   function scan(a){
     a.push.setScalar(0);center.setScalar(0);alignment.setScalar(0)
     let weight=0
@@ -38,6 +47,8 @@ export function schoolDynamics(room,batches,mobile){
         const d=Math.sqrt(d2),gap=.43*(a.length+b.length)
         if(d<gap)a.push.addScaledVector(diff,6.8*(1-d/gap)/d)
         if(b.group!==a.group)continue
+        // Fright passes from fish to fish, one neighbour per scan.
+        if(b.fear>.3&&b.alarm<scans&&a.fear<=0&&a.calm<=0)startle(a,b.flee,.85)
         const influence=1-d/reach
         center.addScaledVector(diff,-influence)
         alignment.addScaledVector(b.heading,influence)
@@ -56,6 +67,7 @@ export function schoolDynamics(room,batches,mobile){
       diff.addScaledVector(b.heading,-axial)
       const r=clamp(.51+b.length*.29,.72,1.82),d=diff.length()
       if(d<r)a.push.addScaledVector(diff,14*(1-d/r)/max(.028,d))
+      if(d<r*1.25&&axial>0&&a.fear<=0&&a.calm<=0)startle(a,diff,1)
     }
     a.push.clampLength(0,11)
   }
@@ -79,15 +91,24 @@ export function schoolDynamics(room,batches,mobile){
       a.next=grid.get(k);grid.set(k,a)
     }
     for(const a of swimmers)if(a.active)scan(a)
+    scans++
   }
   function apply(a,rig){
     const rot=rig.rotation,p=rig.position
     a.length=a.group.dims.x*rig.scale.x
     if(!a.active){
-      a.offset.setScalar(0);a.v.setScalar(0);a.push.setScalar(0)
+      a.offset.setScalar(0);a.v.setScalar(0);a.push.setScalar(0);a.fear=0;a.effort=0
     }else if(a.group.school&&step){
+      const scared=a.fear>0
+      if(scared){
+        a.v.addScaledVector(a.flee,38*step*a.fear/FRIGHT)
+        a.fear-=step
+        if(a.fear<=0)a.calm=2.2
+      }else if(a.calm>0)a.calm-=step
       a.v.addScaledVector(a.push,step).addScaledVector(a.offset,-4.1*step)
-        .multiplyScalar(Math.exp(-3.25*step)).clampLength(0,1.35)
+        .multiplyScalar(Math.exp(-3.25*step)).clampLength(0,scared?2.9:1.35)
+      // How hard the tail is working beyond the cruise: steering and fright.
+      a.effort=min(1,a.v.length()/1.1)+(scared?1:0)
       a.offset.addScaledVector(a.v,step).clampLength(0,min(1.12,.46+a.length))
       const limit=room===10?.26:.95
       a.offset.y=clamp(a.offset.y,-min(.49*a.group.school[1],limit),min(.49*a.group.school[1],limit))
@@ -107,8 +128,9 @@ export function schoolDynamics(room,batches,mobile){
       const speed=diff.length()/step
       if(speed>.035){
         const yaw=atan2(-diff.z,diff.x),turn=atan2(sin(yaw-a.yaw),cos(yaw-a.yaw))
-        rot.y=a.yaw+clamp(turn,-step*6,step*6)
-        rot.x+=clamp(turn,-.24,.24)*.65
+        const rate=step*(scared?26:6)
+        rot.y=a.yaw+clamp(turn,-rate,rate)
+        rot.x+=clamp(turn,-.24,.24)*(scared?1.3:.65)
         const pitch=clamp(atan2(diff.y,hypot(diff.x,diff.z)),-.46,.46)
         rot.z=a.pitch+(pitch-a.pitch)*(1-Math.exp(-10*step))
       }else{
