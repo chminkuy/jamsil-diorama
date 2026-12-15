@@ -1,19 +1,19 @@
-import {population} from './schools.js?v=r61'
-import {visits} from './visit.js?v=r61'
-import {roads} from './roads.js?v=r61'
+import {population} from './schools.js?v=r62'
+import {visits} from './visit.js?v=r62'
+import {roads} from './roads.js?v=r62'
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r61'
-import {createTower} from './jamsil-landmark.js?v=r61'
-import {createAdventure} from './jamsil-adventure.js?v=r61'
-import {createIsland} from './jamsil-magic.js?v=r61'
-import {createStation} from './jamsil-station.js?v=r61'
-import {promenade} from './promenade.js?v=r61'
-import {createTraffic} from './jamsil-traffic.js?v=r61'
-import {walkers, lights} from './park-life.js?v=r61'
-import {environment} from './environment.js?v=r61'
-import {optics} from './optics.js?v=r61'
-import {weather} from './weather.js?v=r61'
-import {city} from './city.js?v=r61'
+import {icon} from './icons.js?v=r62'
+import {createTower} from './jamsil-landmark.js?v=r62'
+import {createAdventure} from './jamsil-adventure.js?v=r62'
+import {createIsland} from './jamsil-magic.js?v=r62'
+import {createStation} from './jamsil-station.js?v=r62'
+import {promenade} from './promenade.js?v=r62'
+import {createTraffic} from './jamsil-traffic.js?v=r62'
+import {walkers, lights} from './park-life.js?v=r62'
+import {environment} from './environment.js?v=r62'
+import {optics} from './optics.js?v=r62'
+import {weather} from './weather.js?v=r62'
+import {city} from './city.js?v=r62'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const {min,max,sin,cos,PI,hypot,atan2}=Math
@@ -57,7 +57,7 @@ let buildingDetails,loadingFacades=false
 function loadNearby(){
   if(loadingFacades||camera.position.y>260)return
   loadingFacades=true
-  import('./jamsil-facades.js?v=r61').then(({createFacades})=>{
+  import('./jamsil-facades.js?v=r62').then(({createFacades})=>{
     buildingDetails=createFacades(T,scene,map)
     buildingDetails.setNight(town.night.value);buildingDetails.setSeason(season)
     changed=refresh=true
@@ -357,10 +357,10 @@ canvas.onpointerup=e=>{
     tap=p
     if(orbit.d<1700&&camera.position.y>1){
       ray.setFromCamera({x:p.x/W*2-1,y:1-p.y/H*2},camera)
-      const hit=ray.intersectObject(tower.group,true)[0]
-      if(hit){
-        const {x,y,z}=hit.point
-        const venue=y>157&&Math.abs(x-16)<49?'sky':x>57&&x<300&&z<91&&z>-226&&y>3?'aqua':''
+      const hit=ray.intersectObject(tower.group,true)[0],hall=ray.intersectObject(landmarks[2].group,true)[0]
+      if(hit||hall){
+        const {x,y,z}=(hit&&(!hall||hit.distance<hall.distance)?hit:hall).point
+        const venue=hall&&(!hit||hall.distance<hit.distance)?'park':y>157&&Math.abs(x-16)<49?'sky':x>57&&x<300&&z<91&&z>-226&&y>3?'aqua':''
         if(venue){
           const link=tap
           setTimeout(()=>{if(tap===link&&!pointers.size&&!visit.place&&!dlg.open){tap=null;visit.enter(venue)}},405)
@@ -493,7 +493,7 @@ const visit=visits({scene,tower,camera,canvas,mobile,close:closePanels,
   start(which){
     savedCity={orbit:{...orbit},selected:animation?-1:selected,skyline,playing:play}
     manual();pointers.clear();tap=null
-    if(which==='aqua')playback(false)
+    if(which!=='sky')playback(false)
     renderer.shadowMap.needsUpdate=true;refresh=changed=true
   },
   end(){
@@ -527,8 +527,8 @@ function animate(now){
   adaptive(now)
   if(visit.place){
     visit.update(t,quality)
-    if(visit.place==='aqua'){
-      render(visit.model.scene,camera,quality,.26,false,12)
+    if(visit.place==='aqua'||visit.place==='park'){
+      render(visit.model.scene,camera,quality,visit.place==='park'?.3:.26,false,12)
       last=now;changed=false;return
     }
   }

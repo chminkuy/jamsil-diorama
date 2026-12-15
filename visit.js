@@ -1,10 +1,11 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r61'
+import {icon} from './icons.js?v=r62'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
   sky:[['스카이셔틀','elevator',10],['117층 전망대','view',15],['118층 유리 바닥','sky',13],['120층 테라스','tower',15]],
-  aqua:[]
+  aqua:[],
+  park:[]
 }
 export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   const memory={},pointers=new Map(),keys=new Set()
@@ -97,7 +98,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       for(const [n,b] of [...controls.children].entries())b.setAttribute('aria-pressed',n===i)
       const current=controls.children[i]
       controls.scrollLeft=current.offsetLeft-controls.clientWidth*.5+current.clientWidth*.5
-      message(i===0?'스카이셔틀':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',!i)
+      message(place==='sky'&&i===0?'스카이셔틀':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',place==='sky'&&!i)
     }
     $('#visitTitle').textContent=stops[place][i][0]
     fade.hidden=false
@@ -120,13 +121,13 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     const id=++request
     close()
     $('#loading').hidden=false
-    $('#loading').textContent=(which==='sky'?'서울스카이':'아쿠아리움')+' 준비 중'
+    $('#loading').textContent=({sky:'서울스카이',aqua:'아쿠아리움',park:'롯데월드 어드벤처'})[which]+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r61'):import('./aquarium.js?v=r61'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r62'):which==='park'?import('./adventure-indoor.js?v=r62'):import('./aquarium.js?v=r62'))
         if(id!==request)return
-        if(which==='aqua')stops.aqua=mod.stops
-        memory[which]=which==='sky'?mod.createSky(scene,tower):mod.createAqua(mobile)
+        if(which!=='sky')stops[which]=mod.stops
+        memory[which]=which==='sky'?mod.createSky(scene,tower):which==='park'?mod.createPark(mobile):mod.createAqua(mobile)
       }
     }catch(e){
       if(id!==request)return
@@ -158,7 +159,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     }
     select(first,which==='sky')
   }
-  $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua')
+  $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua');$('#park').onclick=()=>enter('park')
   $('#returnCity').onclick=leave
   skip.onclick=()=>select(1,auto)
   $('#tour').onclick=()=>{
@@ -341,7 +342,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     else if(elapsed>=hintUntil)hint.hidden=true
     camera.clearViewOffset()
     camera.fov=pose.fov+(camera.aspect<.8&&!followed?place==='sky'&&room===0?22:10:0)
-    camera.near=place==='sky'?.18:.046;camera.far=place==='sky'?12000:145
+    camera.near=place==='sky'?.18:place==='park'?.1:.046;camera.far=place==='sky'?12000:place==='park'?400:145
     camera.position.set(pose.x,pose.y,pose.z);camera.rotation.set(pose.pitch,-pose.yaw,0,'YXZ')
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     if(walking()){model.walk.project(camera);guide.progress()}

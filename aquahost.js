@@ -1,6 +1,6 @@
 // A visitor's first point of contact in the aquarium. All coordinates are
 // relative to the host's parent. No controls or interaction handlers here.
-import {studio,tau} from './indoor-kit.js?v=r61'
+import {studio,tau} from './indoor-kit.js?v=r62'
 export function host(T,root){
   const {sin,cos,PI,max,min,abs,sqrt}=Math,V=T.Vector3
   const pt=(...a)=>new V(...a),up=pt(0,1,0),b=studio(root)
