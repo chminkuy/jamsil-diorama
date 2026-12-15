@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r53'
-import {capacity,visibleCount,layers} from './schools.js?v=r53'
-import {poolLight,shadows} from './water-light.js?v=r53'
-import {breathing,finishSkin} from './fish-detail.js?v=r53'
-import {modelNames, specimen} from './fish-models.js?v=r53'
-import {createSplash} from './splash.js?v=r53'
+import {schoolDynamics} from './flocking.js?v=r54'
+import {capacity,visibleCount,layers} from './schools.js?v=r54'
+import {poolLight,shadows} from './water-light.js?v=r54'
+import {breathing,finishSkin} from './fish-detail.js?v=r54'
+import {modelNames, specimen} from './fish-models.js?v=r54'
+import {createSplash} from './splash.js?v=r54'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -442,7 +442,7 @@ function fauna(T,scene,mobile,fresh) {
     glasscat:[.1,.035,0xbfcdd3,0xe8f0f2,0xd8e2e6],
     xray:[.13,.05,0xc4b58a,0xe4ddc2,0xb8452e],
     lungfish:[.075,.074,0x5a4a38,0x8b7b60,0x6a5a48],
-    polypterus:[.08,.07,0x5d5a40,0xa8a37a,0x5a5640],
+    polypterus:[.08,.07,0x6e6038,0xb8aa78,0x5a5036],
     tilapia:[.26,.1,0x56605c,0xa9b2ae,0x6a6868],
     pangasius:[.17,.1,0x45525b,0xbac2c8,0x4f585f],
     featherback:[.21,.055,0x878b8b,0xcdd1cd,0x878b8b],
@@ -1119,7 +1119,7 @@ function fauna(T,scene,mobile,fresh) {
     pangasius:stripe(.01,.008,0x2a3138,.45),
     frontosa:bars([.38,.23,.08,-.08,-.22,-.35],.04,0x17244a,.92),
     rummynose:[...tint('smoothstep(.3,.38,x)',0xd8221a,.9),...bars([-.36],.018,ink,1)],
-    polypterus:vbars(26,0x2b2a1e,.35),
+    polypterus:vbars(34,0x2b2416,.6),
     tilapia:vbars(30,0x2f3532,.25),
     shovelnose:vbars(46,0x1d1a14,.65),
     featherback:tint('(1.-smoothstep(.12,.2,length(vec2(fract(x*13.)-.5,(objectCoord.y+.018)*11.))))*step(x,.05)*step(objectCoord.y,.01)',ink,.95),
