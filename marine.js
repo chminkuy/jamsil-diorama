@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r51'
-import {capacity,visibleCount,layers} from './schools.js?v=r51'
-import {poolLight,shadows} from './water-light.js?v=r51'
-import {breathing,finishSkin} from './fish-detail.js?v=r51'
-import {modelNames, specimen} from './fish-models.js?v=r51'
-import {createSplash} from './splash.js?v=r51'
+import {schoolDynamics} from './flocking.js?v=r52'
+import {capacity,visibleCount,layers} from './schools.js?v=r52'
+import {poolLight,shadows} from './water-light.js?v=r52'
+import {breathing,finishSkin} from './fish-detail.js?v=r52'
+import {modelNames, specimen} from './fish-models.js?v=r52'
+import {createSplash} from './splash.js?v=r52'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -164,7 +164,7 @@ function fauna(T,scene,mobile,fresh) {
     percula:{like:'clown',h:.225,c:0xff5a12,a:0xff6a1f},
     clark:{like:'clown',h:.24,c:0x2b1d14,a:0xf6b630},
     tomato:{like:'clown',h:.25,c:0xc72a14,a:0xd93a1a},
-    cardinal:{h:.24,c:0xd9c9a2,a:0xe6c87a},
+    cardinal:{h:.24,c:0xe0b062,a:0xe8c070},
     goby:{like:'jack',h:.12,c:0xe8dccf,a:0x7d3fc2,w:.7},
     purpletang:{like:'tang',h:.29,c:0x3f2a8e,a:0xffd21a},
     foxface:{like:'yellow',h:.3,c:0xffc81c,a:0xffd52a},
@@ -833,10 +833,10 @@ function fauna(T,scene,mobile,fresh) {
   // Stonefish: lumpy, mottled and nearly motionless on the reef floor.
   function stonefish(){
     const b=sculpture();
-    b.loft([[.4,.03,.02,.06],[.33,.05,.12,.16],[.2,.05,.17,.2],[0,.04,.15,.18],[-.2,.03,.1,.11],[-.34,.02,.05,.05]],(u,v)=>blend(0x5f5446,0x8f7f63,.5+.5*sin(u*23+v*17)),30,16);
+    b.loft([[.4,.03,.02,.06],[.33,.05,.12,.16],[.2,.05,.17,.2],[0,.04,.15,.18],[-.2,.03,.1,.11],[-.34,.02,.05,.05]],(u,v)=>blend(0x3d2b25,0x6e4630,.5+.5*sin(u*23+v*17)),30,16);
     for(let i=0;i<40;i++){
       const x=range(-.25,.33),a=range(-1.6,1.6);
-      b.ball(blend(0x6b5c47,0xa8895e,rand()),x,.04+.13*cos(a)*(1-abs(x)*.9),.15*sin(a)*(1-abs(x)*.9),.025,.022,.025,6,4);
+      b.ball(blend(0x4b3228,0xc4602a,rand()),x,.04+.13*cos(a)*(1-abs(x)*.9),.15*sin(a)*(1-abs(x)*.9),.025,.022,.025,6,4);
     }
     b.ball(0x3c332b,.37,.08,0,.06,.025,.07,10,6);
     b.eye(.27,.16,.07,.02,0x9a8a5a);
@@ -1097,7 +1097,7 @@ function fauna(T,scene,mobile,fresh) {
     foxface:[...tint('smoothstep(.24,.3,x)',white,.95),...tint('(1.-smoothstep(.022-aa,.022+aa,abs(x-.37+.45*objectCoord.y)))*step(.22,x)',ink),
       ...tint('smoothstep(.2,.26,x)*(1.-smoothstep(-.14,-.06,objectCoord.y))',ink,.9)],
     spinefoot:[...stripes(80,0x3c7fd0,.55,.35),...bars([.33],.022,0x3a3a3a,.8,.3)],
-    cardinal:stripes(70,0xe0782a,.75),
+    cardinal:stripes(70,0x6a3a1c,.7),
     purpletang:[...spots(46,.12,v3(0x17122a),.7),...tint('1.-smoothstep(-.4,-.33,x)',0xffd21a)],
     emperor:[...stripes(58,0xffcf2a,.9,1.1),...tint('smoothstep(.24,.3,x)',0x9ab6c8,.9),...bars([.33],.03,ink,1,-.2)],
     pyramid:[...tint('smoothstep(.0,.06,objectCoord.y+.35*x-.05)',0xffd52a,.95),...tint('smoothstep(.26,.32,x)',0x3a2a1c,.9)],
@@ -1125,10 +1125,10 @@ function fauna(T,scene,mobile,fresh) {
     loach:bars([.3,.04,-.24],.05,ink,1,.12),
     leopoldi:dots(9,.12,'vec3(.94,.94,.9)',.92,'xz'),
     whipray:tint('1.-smoothstep(.06,.2,abs(sin(objectCoord.x*14.+sin(objectCoord.z*11.)))*abs(sin(objectCoord.z*14.+sin(objectCoord.x*10.))))',0x3a2c1c,.7),
-    catshark:[...vbars(30,0x4a3420,.45),...spots(18,.1,v3(0xe8dcc0),.7)],
+    catshark:[...vbars(17,0x3a2414,.78),...spots(18,.1,v3(0xe8dcc0),.45)],
     seahorse:tint('smoothstep(.55,.95,sin(objectCoord.y*110.))',0x7a4a1a,.35),
     lionfish:['float s=smoothstep(-.25,.25,sin(x*72.+objectCoord.y*14.));diffuseColor.rgb=mix('+v3(0xf2e4d2)+','+v3(0x8a2a1a)+',s);'],
-    stonefish:spots(16,.25,v3(0x3a2e22),.5),
+    stonefish:spots(16,.25,v3(0xc4501e),.5),
     star:dots(40,.15,v3(0xf2a46a),.8,'xz'),
     seahare:spots(20,.18,v3(0xb8a888),.55),
     whitetip:[],blacktip:[],nurse:[],golden:[],fanray:dots(8,.14,v3(0xf9cc54),.88,'xz'),redray:[]
@@ -1512,8 +1512,8 @@ function fauna(T,scene,mobile,fresh) {
     shoal(10,'percula',4,.3,[4.4,1.1,1.5],[.8,.3,.5],.3,.5,2);
     shoal(10,'clark',3,.32,[4.7,1.5,1.2],[.7,.3,.5],-.28,1.7,2);
     shoal(10,'cardinal',8,.26,[4.3,1.8,1.6],[.9,.3,.5],.25,2.4,1.5);
-    shoal(10,'goby',3,.26,[4.9,.5,1.8],[.6,.1,.3],-.32,3.3,2);
-    rest(10,'stonefish',.62,[[4.1,.08,1.9,.6]]);
+    shoal(10,'goby',3,.26,[4.3,.8,1.3],[.6,.12,.3],-.32,3.3,2);
+    rest(10,'stonefish',.62,[[4.1,.5,1.5,.6]]);
     solo(11,'turtle',.702,(p,t)=>p.set(4.57*sin(.166*t-.17),2.96+.47*cos(.316*t),.316+1.53*cos(.166*t-.17)));
     solo(11,'green',.78,loop([-.3,2.2,-.6],[4.7,.4,1.4],-.15,2.1));
     solo(11,'nurse',.66,loop([.2,.55,.8],[4.6,.1,1.2],.1,1.4));
