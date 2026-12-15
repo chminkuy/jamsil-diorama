@@ -3,6 +3,7 @@ import {capacity,visibleCount,layers} from './schools.js'
 import {poolLight,shadows} from './water-light.js'
 import {breathing,finishSkin} from './fish-detail.js'
 import {modelNames, specimen} from './fish-models.js'
+import {createSplash} from './splash.js'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -54,6 +55,7 @@ function fauna(T,scene,mobile,fresh) {
     const root=new T.Group();
     root.name='수조 '+i+' · 생물';root.position.x=i*100;root.visible=false;
     scene.add(root);tank[i]={root,batches:[]};
+    if(!fresh&&i===6)tank[i].splash=createSplash(T,root,2.2);
   }
   // Smooth closed profiles, curved fins, markings and whisker-like appendages.
   function sculpture(kind) {
@@ -1386,6 +1388,7 @@ function fauna(T,scene,mobile,fresh) {
     [0,2.29,-.64],[0,2.52,-.95],[0,2.38,-1.25],[0,2.36,-1.38]
   ].map(p=>new V(...p)),false,'catmullrom',.42);
   const penguinHomes=[[-2.35,0], [2.48,1]];
+  const head=new V(),penguinHead=[];
   add(6,'penguin',2,(t,i)=>{
     const u=((t/(i?14.2:15.8)+i*.47+.053)%1);
     const dist=smooth((u-.082)/.844);
@@ -1400,6 +1403,16 @@ function fauna(T,scene,mobile,fresh) {
     const yawBlend=sign<0&&yaw>2.7?yaw-tau:sign>0&&yaw< -2.7?yaw+tau:yaw;
     rig.rotation.set(pitch*lean,yawBlend*lean+.11*cos(t*2.56)*(1-lean),sin(t*3.55)*.126,'YXZ');
     rig.scale.setScalar(i?1.04:1.1);
+    // Splash where the head crosses the water: diving in and surfacing again.
+    const sc=rig.scale.x
+    head.set(0,.46*sc,0).applyQuaternion(rig.quaternion).add(rig.position)
+    const was=penguinHead[i]
+    if(was!==undefined&&Math.abs(head.y-was)<.6){
+      const lvl=2.2
+      if(was>=lvl&&head.y<lvl)tank[6].splash.burst(head.x,head.z,.9,direction.x*sign*.3,direction.z*.3,false)
+      else if(was<lvl&&head.y>=lvl)tank[6].splash.burst(head.x,head.z,.55,direction.x*sign*.2,direction.z*.2,true)
+    }
+    penguinHead[i]=head.y
   },true);
   const colony=[[-5.4,-1.63,.22],[-4.7,-2.19,.56],[-3.97,-2.01,-.43],[-.83,-1.79,1.09],[.06,-1.52,-.66],[.48,-2.51,-.22],[3.8,-1.67,.43],[4.43,-1.73,-.58],[5.39,-2.32,-.26]];
   add(6,'penguin',colony.length,(t,i)=>{
@@ -1570,6 +1583,7 @@ function fauna(T,scene,mobile,fresh) {
   function animateTank(seconds,quality,roomIndex){
     clock.value=seconds;
     if(!tank[roomIndex])return;
+    tank[roomIndex].splash?.update(seconds)
     const habitat=tank[roomIndex]
     const shade=quality>0&&![0,4,6,14].includes(roomIndex)?(habitat.shade??=shadows(habitat.root,roomIndex)):null
     if(habitat.shade)habitat.shade.count=0
