@@ -405,15 +405,19 @@ export function riverside(T,root,type){
       return [phase,pace]
     }
   }
-  function capybara(){
+  // o: s scale, lag seconds behind the adult, dz lane offset, coat colour. Young ones
+  // get a bigger head for their size and a shorter, quicker stride.
+  function capybara(o={}){
+    const s=o.s??1,lag=o.lag??0,dz=o.dz??0
     const animal=frame(actors),core=frame(animal),head=frame(core,0,.526,.389)
-    const coat=0xb9773f,brown=0x996036,ear=0x5f3926
+    animal.scale.setScalar(s);head.scale.setScalar(1+(1-s)*.32)
+    const coat=o.coat??0xb9773f,brown=0x996036,ear=0x5f3926
     body(core,coat,[[-.628,.44,.002,.016],[-.604,.46,.119,.156],[-.537,.477,.222,.234],[-.408,.483,.269,.294],[-.24,.48,.277,.318],[-.061,.492,.263,.301],[.119,.485,.25,.282],[.305,.492,.228,.255],[.434,.529,.189,.201],[.506,.539,.112,.138],[.541,.545,.01,.021]])
     body(head,0xb37844,[[-.125,.057,.02,.01],[-.067,.082,.16,.161],[.021,.124,.202,.195],[.12,.15,.194,.174],[.225,.125,.182,.147],[.34,.102,.157,.131],[.407,.091,.135,.111],[.435,.091,.007,.04]])
     egg(head,0x875133,0,.085,.359,.166,.137,.111,.16)
     egg(head,0x6d3d2b,0,.039,.379,.142,.083,.096)
     const jaw=egg(head,0x68402a,0,-.011,.316,.139,.058,.135,.093)
-    const legs=[],ears=[],shadow=shade(root,0,0,.489,.83)
+    const legs=[],ears=[],shadow=shade(root,0,0,.489*s,.83*s)
     for(const s of [-1,1]){
       egg(head,dark,s*.082,.146,.449,.038,.021,.018,0,.13*s,.29*s)
       egg(head,0x513322,s*.177,.197,.171,.033,.031,.046)
@@ -438,13 +442,13 @@ export function riverside(T,root,type){
       }
     }
     // A single resident moves along the front deck, then pauses and grazes.
-    const gait=pacer(.3,.25)
+    const gait=pacer(.3*s,.25*s)
     update.push(t=>{
-      const u=t*.19-.67,x=1.93*sin(u),a=1.14*Math.tanh(cos(u)*3.14)
-      animal.position.set(x,.27,2.13+.109*sin(u*2))
+      const u=(t-lag)*.19-.67,x=1.93*sin(u),a=1.14*Math.tanh(cos(u)*3.14)
+      animal.position.set(x,.27,2.13+.109*sin(u*2)+dz)
       animal.rotation.y=a
       shadow.position.x=x;shadow.position.z=animal.position.z;shadow.rotation.y=a
-      const [phase,pace]=gait(t,x,animal.position.z,a,.18/.62),w=tau*phase
+      const [phase,pace]=gait(t,x,animal.position.z,a,.18/.62*s),w=tau*phase
       // The body rises over each supporting leg and rolls toward the planted side.
       core.position.y=.009*pace*cos(2*w)
       core.rotation.z=.02*pace*sin(w)
@@ -455,8 +459,8 @@ export function riverside(T,root,type){
         const [dz,dy,tilt]=stride((phase+l.offset)%1,.62,.18*pace,.05*min(1,2*pace))
         place(l,l.z+dz,.042+dy,tilt*pace)
       }
-      ears[1].rotation.x=max(0,cos(3*t))**18*.23
-      ears[0].rotation.x=max(0,cos(2*t+1))**18*.28
+      ears[1].rotation.x=max(0,cos(3*t+lag))**18*.23
+      ears[0].rotation.x=max(0,cos(2*t+1+lag*1.7))**18*.28
     })
   }
   const swimRings=[]
@@ -594,7 +598,11 @@ export function riverside(T,root,type){
       tail.rotation.y=.471*sin(t*8+i)
     })
   }
-  if(cap){capybara();for(let i=0;i<25;i++)koi(i)}
+  if(cap){
+    capybara()
+    capybara({s:.66,lag:1.9,dz:-.58,coat:0xc27f49})
+    capybara({s:.42,lag:3.5,dz:.52,coat:0xc88d58})
+    for(let i=0;i<25;i++)koi(i)}
   else{otter(0,'swim',1.44);otter(1,'perch',1.34);otter(2,'bank',1.28)}
   const meshes=[]
   for(const [geo,items] of parts){
