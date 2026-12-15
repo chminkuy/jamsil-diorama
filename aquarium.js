@@ -13,7 +13,7 @@ import {habitat,riverWalk} from './exhibits.js'
 import {riverplants} from './riverplants.js'
 export {stops} from './aqua-guide.js'
 const {sin,cos,PI}=Math
-const glow=0x61e9ff, steel=0x587b99, navy=0x122641, ink=0x0b1630
+const glow=0x61e9ff, navy=0x122641, ink=0x0b1630
 const rooms=[
   ['아쿠아리움','AQUARIUM',18,7,12],
   ['산호초 가든','CORAL GARDEN',13,5,6],
@@ -239,11 +239,9 @@ function passage(g,b,deck,gate){
   const lane=new T.Mesh(new T.PlaneGeometry(6.28,29).rotateX(-PI/2),tiles(0x315a79,.83))
   lane.position.y=.062;g.add(lane)
   for(const side of [-1,1]){
-    for(const y of [.22,.83])box(steel,side*2.64,y,0,.098,.084,29)
     box(navy,side*2.87,.197,0,.46,.32,29)
     box(glow,side*2.604,.28,0,.045,.035,29,0,'lamp')
     box(0xfcca45,side*2.22,.07,0,.044,.007,29,0,'lamp')
-    for(let j=-14;j<15;j+=2)box(steel,side*2.65,.5,j,.057,.8,.057)
     for(const z of [-14.34,14.34]){
       gate.box(ink,0,1.41,z,5.7,3.11,.17)
       gate.box(0x24374b,0,1.23,z-side*.135,2.69,2.49,.065)
@@ -274,7 +272,7 @@ function passage(g,b,deck,gate){
   for(let j=-13;j<13;j+=1.1)ball(0x79e9ff,0,.075,j,.046,.01,.046,0,'lamp')
 }
 function gallery(g,b,w,h,d,i){
-  const {box,rod,person}=b
+  const {box,person}=b
   const [title,eng]=rooms[i],edge=d/2,depth=i===2?14:9
   const deck=new T.Mesh(new T.PlaneGeometry(w+7,depth+.5).rotateX(-PI/2),tiles(0x233b55,.91))
   deck.position.set(0,.033,edge+depth*.5);g.add(deck)
@@ -305,8 +303,6 @@ function gallery(g,b,w,h,d,i){
     if(i===9||i===21)continue
     person(X,edge+1.21,PI,0x29749d,.95,true,.038)
     person(X+.66,edge+1.24,PI-.23,0xf79947,.675,false,.038)
-    rod(steel,X-.91,.486,edge+.936,.052,.93)
-    box(0x426779,X-.91,.986,edge+.936,.81,.063,.417,[.33,0,0])
   }
 }
 function lobby(g,b){
@@ -377,8 +373,6 @@ function balcony(parent,i){
   parent.add(deck)
   const b=studio(deck),y=i===2?4.92:2,w=i===2?25:14,z=i===2?7:3.5
   b.box(0x193447,0,y-.12,z+5,w+5,.24,10)
-  for(const h of [.15,.94])b.box(steel,0,y+h,z+.37,w,.053,.069)
-  for(let x=-w/2;x<=w/2;x+=1.8)b.box(steel,x,y+.49,z+.37,.039,.97,.041)
   b.box(0x85b3c7,0,y+.5,z+.36,w,.88,.035,0,'glass')
   for(const s of [-1,1])b.person(s*w*.39,z+1,PI,0x48677f,.89,true,y)
   b.finish();return deck

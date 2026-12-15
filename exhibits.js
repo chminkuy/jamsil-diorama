@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {rng,tau,sign} from './indoor-kit.js'
+import {rng,tau,sign,studio} from './indoor-kit.js'
 const {sin,cos,PI}=Math
 
 // Dark volcanic rock studded with moss and fans. There is only a single
@@ -63,6 +63,7 @@ export function habitat(g,b,i,time){
     }else{
       for(const s of [-1,1])for(let k=0;k<30;k++)rock(0x9e7658,s*(4.56+2.5*rnd()),3.58+1.1*rnd(),-2.69,.57,.79,.68,rnd())
       box(0xa38865,0,3.393,-2.59,14,.068,1.7)
+      coastCliff(g,rnd,time)
     }
   }
   if(i===11){
@@ -102,7 +103,16 @@ export function habitat(g,b,i,time){
       diffuseColor.rgb*=.82+.07*crack+.21*fleck+.76*ripple;
     `)
   }
-  const mesh=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),mat,rocks.length)
+  // A lumpy, faceted boulder (320 faces) instead of a plain dodecahedron.
+  const boulder=new T.IcosahedronGeometry(1,2),bp=boulder.attributes.position,bv=new T.Vector3()
+  for(let i=0;i<bp.count;i++){
+    bv.fromBufferAttribute(bp,i)
+    bv.multiplyScalar(1+.14*Math.sin(3.3*bv.x+1.1)*Math.sin(2.9*bv.y+.4)*Math.sin(3.6*bv.z+2.3)+.04*Math.sin(11*bv.x+8*bv.z))
+    if(bv.y<-.72)bv.y=-.72+(bv.y+.72)*.3
+    bp.setXYZ(i,bv.x,bv.y,bv.z)
+  }
+  boulder.computeVertexNormals()
+  const mesh=new T.InstancedMesh(boulder,mat,rocks.length)
   const o=new T.Object3D()
   rocks.forEach(([x,y,z,w,h,d,angle,c],k)=>{
     o.position.set(x,y,z);o.scale.set(w,h,d)
@@ -112,13 +122,46 @@ export function habitat(g,b,i,time){
   g.add(mesh)
 }
 
+// Sea lion cove behind the haul-out: bedded sandstone courses that rise
+// toward both sides, a dark wet band and weed at the tide line, and salt-bent
+// shrubs and grass on the ledges, swaying with the water clock.
+function coastCliff(g,rnd,time){
+  const k=studio(g,time),{put,blade}=k
+  const sand=[0x8f8170,0x7a6e60,0xa39380,0x6c645a,0x958672,0x837563]
+  const shrub=[0x3f5a3a,0x546f3f,0x2f4a34,0x6c7f45],grass=[0x8d9a5a,0xa7a56a,0x6f8550]
+  const crest=x=>4.05+.85*Math.min(1,(Math.abs(x)/6.2)**1.6)+.12*sin(x*2.3)
+  for(let c=0;c<9;c++){
+    const y=3.5+c*.17,col=sand[c%6]
+    for(let x=-7;x<7;){
+      const w=.35+.38*rnd()
+      if(y<crest(x+w/2)){
+        const z=-3.12-c*.035+.06*sin(x*1.4+c)
+        put('rock',col,x+w/2,y,z,w*.6,.1+.04*rnd(),.24+.08*rnd(),[0,(rnd()-.5)*.25,(rnd()-.5)*.1])
+        if(y+.2>crest(x+w/2)||rnd()<.07){
+          for(let j=0;j<9;j++){
+            const a=rnd()*tau,l=.1+.07*rnd()
+            blade('leaf',shrub[j%4],x+w*rnd(),y+.08+.08*rnd(),z+.1+.1*rnd(),[cos(a),.45+.45*rnd(),sin(a)*.6+.35],[0,1,0],l,l*.4,'drift')
+          }
+          for(let j=0;j<6;j++)blade('ribbon',grass[j%3],x+w*rnd(),y+.08,z+.18,[(rnd()-.5)*.6,1,.25+.3*rnd()],[0,0,1],.18+.1*rnd(),.03,'drift')
+        }
+      }
+      x+=w
+    }
+  }
+  // Tide line along the front lip of the ledge and against the cliff foot.
+  for(let x=-6.9;x<6.9;x+=.28+.2*rnd()){
+    put('rock',0x39433f,x,3.36,-1.72,.17+.08*rnd(),.07,.12,[0,rnd()*3,0])
+    if(rnd()<.5)for(let j=0;j<3;j++)blade('ribbon',rnd()<.5?0x5d6b2e:0x7a6a2c,x+.04*j,3.35,-1.62,[(rnd()-.5)*.5,.35,1],[0,1,0],.12+.05*rnd(),.025,'drift')
+    put('rock',0x4d4a44,x,3.43,-3.02,.2+.1*rnd(),.08,.14,[0,rnd()*3,0])
+  }
+  k.finish()
+}
+
 export function riverWalk(g,b){
   const {box,beam}=b
   for(const side of [-1,1]){
     box(0xffcf5a,0,.046,5.71+side*1.04,14,.012,.045,0,'lamp')
     box(0x202e37,0,.178,5.71+side*2,14,.36,.28)
-    for(const y of [.59,.91])box(0x8e8d75,0,y,5.71+side*2,14,.044,.058)
-    for(let x=-7;x<=7;x+=2)box(0xb89b6e,x,.55,5.71+side*2,.05,.78,.049)
     box(0x605246,side*6.89,2.54,5.88,.58,5.08,4.88)
     box(0x091a22,side*6.58,1.41,5.71,.072,2.82,2.34)
   }

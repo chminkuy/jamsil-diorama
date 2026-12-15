@@ -54,7 +54,13 @@ export function illuminate(root,time,level){
 
 export function gravel(root,w,d,id,mobile){
   const rand=rng(615+id),river=id>=7&&id<=9
-  const geo=new T.IcosahedronGeometry(1,0)
+  // Pebbles: a once-subdivided, gently dented icosahedron.
+  const geo=new T.IcosahedronGeometry(1,1),gp=geo.attributes.position
+  for(let i=0;i<gp.count;i++){
+    const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i),k=1+.12*Math.sin(5*x+3*z)*Math.sin(4*y+1.3)
+    gp.setXYZ(i,x*k,y*k,z*k)
+  }
+  geo.computeVertexNormals()
   const count=Math.floor(w*d*(mobile?1.9:3.6))
   const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),count)
   const node=new T.Object3D(),color=new T.Color()

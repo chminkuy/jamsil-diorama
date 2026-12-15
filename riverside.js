@@ -3,8 +3,8 @@
 import {studio,rng,tau,sign} from './indoor-kit.js'
 export function riverside(T,root,type){
   const cap=type===13,random=rng(1030+type),{sin,cos,PI,abs,sqrt,atan2,max,min}=Math
-  const {box,beam,ball,rod,put,finish}=studio(root)
-  const level=cap?2.24:1.25, bank=cap?.26:1.49,clock={value:0},update=[]
+  const clock={value:0},{box,beam,ball,rod,put,blade,spray,cluster,finish}=studio(root,clock)
+  const level=cap?2.24:1.25, bank=cap?.26:1.49,update=[]
   const pick=a=>a[Math.floor(random()*a.length)]
   const color=(a,b,f)=>new T.Color(a).lerp(new T.Color(b),f)
   function mesh(root,geometry,material){
@@ -25,11 +25,8 @@ export function riverside(T,root,type){
     }
   }
   function bush(x,y,z,size,n=12){
-    for(let i=0;i<n;i++){
-      const a=tau*i/n,b=.19+random()*1.37,r=size*(.53+random()*.47),dx=cos(a)*sin(b),dz=sin(a)*sin(b)
-      const angle=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx,cos(b),dz))
-      put('bud',pick(leaf),x+dx*r*.48,y+cos(b)*r*.48,z+dz*r*.48,.124*r,.59*r,.079*r,angle)
-    }
+    // Leafy twigs fanning out of a low dome.
+    cluster(leaf,x,y+size*.18,z,size*.42,size*.26,size*.42,n,size*.2,random,'drift',6)
   }
   // Glazed front with panel seams, a low plinth and lighting coves.
   box(steel,0,4.87,3.33,13,.26,.32)
@@ -71,7 +68,7 @@ export function riverside(T,root,type){
     rock(x,y*.55,-2.93,.74,y*.69,.454, pick(stones),.163)
     rock(x,cap?2.36:y*.5,-2.76,.74,cap?.41:.87,.48)
     if(!cap){
-      for(let k=0;k<5;k++)put('bud',pick(leaf),x+random()*.51,3.41+random()*1.15,-3.01,.69,.76,.37,random())
+      cluster(leaf,x+.25,3.95,-2.98,.42,.55,.18,9,.2,random,'drift',7)
       bush(x,2.67+random()*.56,-2.45,.84)
     }
   }
@@ -155,7 +152,7 @@ export function riverside(T,root,type){
     for(let j=0;j<15;j++){
       const a=random()*tau,r=.09+.17*random()
       const x=2.47+r*cos(a),z=2.13+r*sin(a)
-      if(j%3)put('bud',pick(leaf),x,.385,z,.124,.051,.085,a)
+      if(j%3)blade('leaf',pick(leaf),x,.385,z,[cos(a),.15,sin(a)],[0,1,0],.13,.055,'drift')
       else put('cone',0xf47d19,x,.396,z,.036,.206,.041,[1.47,0,a])
     }
     for(let side of [-1,1]){
@@ -189,16 +186,39 @@ export function riverside(T,root,type){
       rod(pale,x,1.501+h,-.63,.49,.028)
       for(let n=1;n<=3;n++)rod(n===2?0xce9564:0xb67742,x,1.517+n*.002,-.63,.491-.105*n,.003)
     }
+    // Far bank: a slabby outcrop in hazy blue-grey, mossy on its ledges, with
+    // a row of buttressed trees whose crowns sway under the ceiling.
+    const haze=[0x6f7470,0x7d7c72,0x5f6664,0x8a877a],moss=[0x557a3a,0x6b8e3e,0x46683a]
+    for(let k=0;k<6;k++){
+      const y=2.42+k*.24
+      for(let x=-6.4;x<6.4;){
+        const w=.4+.4*random(),z=-3.27+.07*sin(x*1.7+k)
+        if(sin(x*.9+k*.6)>-.55||k<3){
+          rock(x+w/2,y,z,w*.6,.12+.04*random(),.17,pick(haze),(random()-.5)*.3)
+          if(random()<.35)for(let j=0;j<7;j++){const a=random()*tau,l=.07+.06*random();blade('leaf',pick(moss),x+w*random(),y+.08,z+.12,[cos(a),.35+.4*random(),sin(a)*.6+.3],[0,1,0],l,l*.42,'drift')}
+        }
+        x+=w
+      }
+    }
+    for(let i=0;i<6;i++){
+      const x0=-5.3+i*2.1+.4*(random()-.5),z=-3.18,r0=.12+.05*random(),lean=(random()-.5)*.5
+      const pt=k=>{const f=k/7;return [x0+lean*f+.07*sin(f*5+i),1.5+3.05*f,z+.06*sin(f*4)]}
+      for(let k=0;k<7;k++)beam(pick([0x6f5f4d,0x5f5040]),pt(k),pt(k+1.08),r0*(1-.45*(k+.5)/7))
+      for(let j=0;j<4;j++){
+        const a=j*1.7+random(),l=.25+.2*random()
+        beam(0x5a4a3a,[x0+l*cos(a),1.5,z+.12*sin(a)],[x0,1.86,z],r0*.5,'wall','cone')
+      }
+      const crowns=[pt(7),[pt(5)[0]-.6,pt(5)[1]+.45,z+.15],[pt(5)[0]+.6,pt(5)[1]+.55,z+.2]]
+      crowns.slice(1).forEach(q=>beam(0x5f5040,pt(5),q,r0*.36,'wall','cone'))
+      for(const [cx,cy,cz] of crowns)cluster(leaf,cx,min(4.35,cy),cz,.62,.3,.3,16,.18,random,'drift',8)
+    }
     for(let j=0;j<7;j++){
       let x=(j-3)*1.67,y=4.41-.259*cos(j*3)
       beam(wood,[x-1.07,y+.11,.24],[x+1.13,y-.14,.29],.064)
       for(let k=0;k<12;k++){
         const u=x+random()*1.8-.9,h=y-random()*.28
         beam(0x4c713a,[u,4.69,.29],[u,h-.31,.439],.018)
-        for(let p=0;p<7;p++){
-          const b=random()*tau,r=.076+random()*.059
-          put('bud',pick(leaf),u+.09*cos(b),h+.22-p*.078,.4+.092*sin(b),r,.165,r*.44,[.085,b,.391*cos(b)])
-        }
+        spray(leaf,u,h+.25,.42,[.03*cos(u*3),-1,.06],.6,.13,10,random)
       }
     }
     for(let s of [-1,1])beam(wood,[s*.661,3.81,.393],[s*.661,4.59,.393],.02)
@@ -221,7 +241,7 @@ export function riverside(T,root,type){
     }
   }
   // Narrow colour bands and coarse speckling break up the rockwork.
-  for(const m of root.children)if(m.isInstancedMesh&&m.geometry.type==='DodecahedronGeometry'){
+  for(const m of root.children)if(m.isInstancedMesh&&m.geometry.name==='stone'){
     m.material=m.material.clone()
     m.material.onBeforeCompile=p=>{
       p.vertexShader='varying vec3 rp;\n'+p.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n rp=(instanceMatrix*vec4(position,1.)).xyz;')

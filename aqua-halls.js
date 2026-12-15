@@ -143,9 +143,6 @@ function gallery(g,b,id,len,side,extra,tanks,objects){
   b.box(tone,side*(W-.086),top-.019,z,.084,.028,width,0,'lamp')
   if(!shop){
     for(const y of [.106,.281])b.box(y>.2?tone:ink,side*(W-.085),y,z,.185,y>.2?.033:.297,width,0,y>.2?'lamp':'wall')
-    const rail=side*(W-.36)
-    b.beam(steel,[rail,.74,z-width/2],[rail,.74,z+width/2],.031)
-    for(let j=-width*.5;j<=width*.5;j+=1.97)b.rod(steel,rail,.37,z+j,.024,.73)
   }
   // Banner, lintel and the back of the sign, read in either direction.
   b.box(0x132f4b,0,3.245,-.915,3.24,.877,.14)
@@ -174,14 +171,12 @@ function gallery(g,b,id,len,side,extra,tanks,objects){
     }
   }
   if(id===7||id===8||id===12||id===13){
-    const random=rng(id+384)
+    const random=rng(id+384),leafy=[0x2f7a46,0x5c8a45,0x4f8236,0x2b7a5f,0x76a04c]
     for(let j=0;j<9;j++){
       const t=-1-j*1.94
-      for(let k=0;k<24;k++){
-        const f=random()*6.28,u=random()*1.46
-        b.put('bud',[0x23633e,0x567b43,0x507936,0x227059][k%4],side*(W-.48+u*cos(f)),4.32-random()*.49,t+u*sin(f),.43,.22,.35,[random(),f,random()])
-      }
-      for(let k=0;k<7;k++)b.put('bud',0x468047,side*(W-.39+.085*sin(k)),4.18-k*.165,t,.116,.135,.157,[.3,k,.5])
+      // A planter of leafy twigs under the ceiling, and a trailing vine.
+      b.cluster(leafy,side*(W-.55),4.3,t,.75,.3,.85,22,.2,random,'drift',8)
+      b.spray(leafy,side*(W-.35),4.45,t,[-side*.08,-1,.05],1.25,.15,16,random)
     }
   }
   if(id===9){

@@ -42,17 +42,17 @@ function blades(){
 // Weathered stones: lumpy, with a few chipped flat faces, resting on a flattened
 // base and shaded darker toward the ground. Four shapes take turns so a pile
 // of rocks does not repeat one silhouette.
-const STONES=4
+const STONES=6
 function stones(){
   const {sin,min,max}=Math,out={}
   for(let v=0;v<STONES;v++){
-    const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,colors=[]
+    const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,colors=[]
     const random=rng(97+v*131),q=new T.Vector3(),cuts=[]
     for(let k=0;k<3;k++)cuts.push([new T.Vector3(random()-.5,(random()-.3)*.8,random()-.5).normalize(),.6+.22*random()])
     const a=[random()*6,random()*6,random()*6]
     for(let i=0;i<p.count;i++){
       q.fromBufferAttribute(p,i)
-      q.multiplyScalar(1+.17*sin(3.1*q.x+a[0])*sin(2.7*q.y+a[1])*sin(3.4*q.z+a[2])+.05*sin(9*q.x+7*q.z+a[0]))
+      q.multiplyScalar(1+.17*sin(3.1*q.x+a[0])*sin(2.7*q.y+a[1])*sin(3.4*q.z+a[2])+.05*sin(9*q.x+7*q.z+a[0])+.025*sin(17*q.y+13*q.x+a[2])*sin(15*q.z+a[1]))
       for(const [n,d] of cuts){const e=q.dot(n)-d;if(e>0)q.addScaledVector(n,-e)}
       if(q.y<-.7)q.y=-.7+(q.y+.7)*.25
       p.setXYZ(i,q.x,q.y,q.z)
@@ -61,9 +61,17 @@ function stones(){
     }
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     g.computeVertexNormals()
+    g.name='stone'
     out['rock'+v]=g
   }
   return out
+}
+// Leaf lozenge, darker toward its stalk so lit 'drift' leaves read in layers.
+function leafy(){
+  const g=new T.IcosahedronGeometry(1,0),p=g.attributes.position,c=[]
+  for(let i=0;i<p.count;i++){const k=.62+.4*(p.getY(i)+1)/2;c.push(k,k,k)}
+  g.setAttribute('color',new T.Float32BufferAttribute(c,3))
+  return g
 }
 let thin,stone
 // Fixed decoration is instanced by shape and material in each room.
@@ -73,7 +81,7 @@ export function studio(root,clock){
   const object=new T.Object3D(),batches=new Map()
   thin??=blades()
   stone??=stones()
-  const geo={twig:new T.CylinderGeometry(.75,1,1,6,1,true),bud:new T.IcosahedronGeometry(1,0),box:new T.BoxGeometry(),round:new T.SphereGeometry(1,14,10),rod:new T.CylinderGeometry(1,1,1,14),cone:new T.CylinderGeometry(.35,1,1,9),...thin,...stone}
+  const geo={twig:new T.CylinderGeometry(.75,1,1,8,1,true),bud:leafy(),box:new T.BoxGeometry(),round:new T.SphereGeometry(1,22,16),rod:new T.CylinderGeometry(1,1,1,20),cone:new T.CylinderGeometry(.35,1,1,14),...thin,...stone}
   const wall=new T.MeshLambertMaterial(),lamp=new T.MeshBasicMaterial()
   const glass=new T.MeshBasicMaterial({transparent:true,opacity:.099,depthWrite:false})
   const petal=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
@@ -159,6 +167,37 @@ export function studio(root,clock){
       box(0x81cef7,...p(0,1.54,.397),.091*height,.187*height,.014*height,a,'lamp')
     }
   }
+  // A leafy twig: a thin stem along dir with alternate, splayed and drooping
+  // leaves (the folded 'leaf' blade with its pale midrib), ending in a pair
+  // of young leaves. cols is a palette; random is the room's seeded generator.
+  const sd=new T.Vector3(),sn=new T.Vector3(),sb=new T.Vector3()
+  function spray(cols,x,y,z,dir,len,size,n,random,mat='drift',stem=0x4b3a27){
+    sd.set(...dir).normalize()
+    sn.set(-sd.z,0,sd.x);if(sn.lengthSq()<1e-6)sn.set(1,0,0);sn.normalize()
+    sb.crossVectors(sd,sn)
+    const D=[sd.x,sd.y,sd.z],N=[sn.x,sn.y,sn.z],B=[sb.x,sb.y,sb.z]
+    beam(stem,[x,y,z],[x+D[0]*len,y+D[1]*len,z+D[2]*len],size*.045,'wall','twig')
+    const phase=random()*tau
+    for(let i=0;i<n;i++){
+      const t=(i+1)/(n+1),f=phase+i*2.4,c=Math.cos(f),s=Math.sin(f)
+      const o=[N[0]*c+B[0]*s,N[1]*c+B[1]*s,N[2]*c+B[2]*s]
+      const l=size*(.8+.45*random())*(1-.25*t)
+      blade('leaf',cols[(i+Math.floor(random()*cols.length))%cols.length],x+D[0]*len*t,y+D[1]*len*t,z+D[2]*len*t,
+        [o[0]*.9+D[0]*.45,o[1]*.9+D[1]*.45-.35-.3*random(),o[2]*.9+D[2]*.45],[o[0]*.3,1,o[2]*.3+.4],l,l*(.36+.1*random()),mat)
+    }
+    for(const e of [-1,1]){
+      const l=size*.6
+      blade('leaf',cols[0],x+D[0]*len,y+D[1]*len,z+D[2]*len,[D[0]+e*N[0]*.35,D[1]+e*N[1]*.35-.15,D[2]+e*N[2]*.35],[0,1,.4],l,l*.38,mat)
+    }
+  }
+  // A crown or bush: twigs radiating from inside an ellipsoid, light on top.
+  function cluster(cols,x,y,z,rx,ry,rz,n,size,random,mat='drift',leaves=5){
+    for(let i=0;i<n;i++){
+      const u=random()*tau,v=Math.acos(2*random()-1),r=.35+.45*Math.cbrt(random())
+      const o=[Math.sin(v)*Math.cos(u),Math.cos(v)*.7-.15,Math.sin(v)*Math.sin(u)]
+      spray(cols,x+rx*r*o[0],y+ry*r*Math.cos(v),z+rz*r*o[2],o,size*1.5,size,leaves,random,mat)
+    }
+  }
   function finish(){
     const color=new T.Color()
     for(const {kind,mat,items} of batches.values()){
@@ -168,7 +207,7 @@ export function studio(root,clock){
     }
     batches.clear()
   }
-  return {box,ball,rod,beam,person,put,blade,finish}
+  return {box,ball,rod,beam,person,put,blade,spray,cluster,finish}
 }
 
 export function sign(root,title,subtitle,width,x,y,z,angle=0,bg='#102737',ink='#faffff'){

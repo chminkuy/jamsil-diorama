@@ -161,34 +161,86 @@ function tomistoma(T,uniforms){
 }
 
 export function gharialPool(T,root){
-  const time={value:0},b=studio(root),{box,put,beam,rod}=b,rand=rng(2101)
+  const time={value:0},b=studio(root,time),{box,put,beam,rod,blade,spray,cluster}=b,rand=rng(2101)
   const {sin,cos,PI}=Math
   const level=1.18
-  box(0x26342b,0,2.5,-2.72,8,5,.18)
+  box(0x1d2620,0,2.5,-2.72,8,5,.18)
   box(0x40645f,0,.02,0,8,.06,5.4)
   for(const s of [-1,1])box(0x263b34,s*4,2.5,0,.16,5,5.4)
   box(0x24231f,0,4.64,0,8,.17,5.4)
-  for(let i=0;i<170;i++){
-    const x=rand()*8-4,y=rand()*4.7
-    put('rock',i%3?0x725340:0x4f4936,x,y,-2.53,.34+rand()*.91,.18+rand()*.36,.22+rand()*.35,[0,rand()*.32,rand()*.29])
+  const moss=[0x4f6b2c,0x5f7d33,0x3d5a28,0x74893a]
+  // Back wall: sandstone courses that bulge and step in and out, each with a
+  // tint of its own, with the dark wall showing through the joints. Moss and
+  // small ferns cling to every other course.
+  const courses=[0x6d5140,0x86664b,0x5d4a3a,0x947454,0x6f5a45,0x7d6a52,0x5a4c3c,0x8a7258,0x6a5745,0x7b5f46,0x5c5040]
+  courses.forEach((col,k)=>{
+    const y=1.36+k*.315
+    for(let x=-4.1;x<4.1;){
+      const w=.2+rand()*.26,z=-2.5+.09*sin(x*1.3+k*.9)+.05*rand()
+      put('rock',col,x+w/2,y+.04*rand(),z,w*.66,.14+.06*rand(),.2+.08*rand(),[0,(rand()-.5)*.3,(rand()-.5)*.12])
+      if(k%2&&rand()<.45)for(let j=0;j<7;j++){
+        const a=rand()*2*PI,l=.07+.06*rand()
+        blade('leaf',moss[(k+j)%4],x+w*rand(),y+.1,z+.14+.05*rand(),[cos(a),.35+.4*rand(),sin(a)*.6+.3],[0,1,0],l,l*.42,'drift')
+      }
+      if(rand()<.08)for(let j=0;j<6;j++){
+        const a=(j/5-.5)*2.2
+        const l=.2+.06*rand()
+        blade('leaf',moss[j%4],x+w/2+.05*sin(a),y-.04,z+.2,[sin(a),-.5-.3*rand(),.5],[0,.4,1],l,l*.3,'drift')
+      }
+      x+=w
+    }
+  })
+  // Boulders bedded on the back of the ledge give the wall some depth.
+  for(let i=0;i<16;i++){
+    const x=-3.7+i*.5+.25*rand(),h=.45+.5*rand()
+    put('rock',i%2?0x7a5d45:0x68503e,x,1.34+h*.35,-2.12+.2*rand(),.5+.35*rand(),h,.42+.2*rand(),[0,rand()*3,(rand()-.5)*.2])
   }
   box(0x846346,-.5,.674,-1.42,7,1.34,2.02)
-  for(let i=0;i<60;i++){
-    const x=rand()*7-4
-    put('rock',i%3?0x9a7753:0x84664b,x,1.138,-.56+rand()*.36,.46+rand()*.23,.206,.45,[.04,rand(),.07])
+  for(let i=0;i<120;i++){
+    const x=rand()*7-4,s=.6+.5*rand()
+    put('rock',[0x9a7753,0x84664b,0x8d6c4c][i%3],x,1.138,-.56+rand()*.36,(.3+rand()*.2)*s,.17*s,.32*s,[.04,rand(),.07])
   }
-  for(let i=0;i<68;i++){
-    put('rock',i%2?0x655848:0x564b3d,rand()*6.8-3.53,.26+.62*rand(),-.32,.29+.37*rand(),.38,.29,[.14,rand(),.09])
+  for(let i=0;i<130;i++){
+    const s=.55+.5*rand()
+    put('rock',[0x655848,0x564b3d,0x6c5f4c][i%3],rand()*6.8-3.53,.26+.62*rand(),-.32+.05*rand(),(.22+.3*rand())*s,.3*s,.24*s,[.14,rand(),.09])
   }
-  for(let i=0;i<95;i++)put('rock',i%2?0x4a5543:0x536860,rand()*7.72-3.86,.08,rand()*2.31,.27,.19,.34,[0,rand(),0])
-  for(let i=0;i<14;i++){
-    const x=rand()*7.6-3.8,z=-2.02+rand()*.42
-    beam(0x473222,[x,1.27,z],[x+.53,4.61,z],.075+rand()*.08)
-    for(let j=0;j<5;j++)beam(0x63432a,[x+.13,2.26,z],[x+rand()-.5,1.33,z+rand()*.6],.055)
+  for(let i=0;i<220;i++){
+    const s=.35+.75*rand()**1.5
+    put('rock',[0x4a5543,0x536860,0x5d6656,0x434b3f][i%4],rand()*7.72-3.86,.05+.03*s,rand()*2.31,.27*s,.19*s,.34*s,[0,rand()*6,0])
   }
-  for(let i=0;i<620;i++){
-    const x=rand()*8-4,y=4.5-rand()*(1.43+.49*cos(3*x)),z=-2.15+rand()*1.8
-    put('bud',[0x648739,0x40612b,0x32512a,0x87983f][i%4],x,y,z,.125,.37,.087,[rand(),rand(),rand()*2-1])
+  // Riverbank trees: tapered, slightly bent trunks on flared buttress roots,
+  // branching under the ceiling into clumps of leaves that drift with the
+  // water clock. A few aerial roots and lianas hang toward the pool.
+  const bark=[0x4a3424,0x3f2d20,0x56402b],green=[0x5f8a38,0x40612b,0x34552a,0x87983f,0x6f9a3f]
+  // Each crown is a few dozen leafy twigs; each twig carries folded leaves
+  // with a pale midrib, the same leaf the planted tanks use.
+  function clump(x,y,z,rx,ry,rz,n){cluster(green,x,y,z,rx,ry,rz,n,.19+.04*rand(),rand,'drift',8)}
+  for(let i=0;i<7;i++){
+    const x0=-3.35+i*1.1+.3*(rand()-.5),z=-1.95+.3*rand(),lean=(rand()-.5)*.6,r0=.13+.06*rand()
+    const col=bark[i%3],n=8,pt=k=>{const f=k/n;return [x0+lean*f+.08*sin(f*4+i),1.34+3.3*f,z+.1*sin(f*3+i)]}
+    for(let k=0;k<n;k++)beam(col,pt(k),pt(k+1.08),r0*(1-.5*(k+.5)/n))
+    for(let j=0;j<5;j++){
+      const a=j/5*2*PI+rand(),l=.32+.22*rand()
+      beam(0x5a3e29,[x0+l*cos(a),1.35,z+l*.6*sin(a)],[x0,1.85+.2*rand(),z],r0*.45,'wall','cone')
+    }
+    const crown=pt(n)
+    clump(crown[0],Math.min(crown[1]-.2,4.3),crown[2],.7,.34,.5,30)
+    for(let j=0;j<3;j++){
+      const p=pt(5+j),s=j%2?1:-1,l=.55+.45*rand(),q=[p[0]+s*l,p[1]+.35+.2*rand(),p[2]+.25*rand()]
+      beam(col,p,q,r0*.38,'wall','cone')
+      clump(q[0],Math.min(q[1],4.3),q[2],.5,.26,.36,16)
+      if(rand()<.7){
+        const h=1.75+rand()*.9
+        beam(0x5e4a33,q,[q[0]+.05,h,q[2]+.08],.012)
+        spray(green,q[0]+.03,q[1]-.05,q[2]+.08,[.03,-1,.05],q[1]-.05-h,.14,16,rand)
+      }
+    }
+  }
+  // Loose leaves fill the gaps under the ceiling.
+  for(let i=0;i<130;i++){
+    const x=rand()*8-4,y=4.5-rand()*.45,z=-2.3+rand()*1.6
+    const a=rand()*2*PI
+    spray(green,x,y,z,[cos(a),-.25-.5*rand(),sin(a)*.6+.2],.3,.19,7,rand)
   }
   for(const x of [-2.4,.4,2.76]){
     rod(0x322822,x,4.19,-.51,.34,.18)
