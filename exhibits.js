@@ -82,6 +82,19 @@ export function habitat(g,b,i,time){
       coastCliff(g,rnd,time)
     }
   }
+  if(i===15){
+    // Reef rubble between the coral heads: weathered boulders, shell grit and
+    // sand-coloured pebbles, with seagrass and algae filling the gaps.
+    for(let k=0;k<34;k++){
+      const x=13*(rnd()-.5),z=-3.2+6*rnd(),r=.08+.3*rnd()**1.6
+      rock([0x3f5560,0x56707a,0x6a7d78,0x2f434d][k%4],x,r*.25,z,r*1.4,r*.7,r,rnd()*.3)
+    }
+    for(let k=0;k<240;k++){
+      const r=.025+.085*rnd()**1.8
+      rock([0xe3d2a6,0xcdb88a,0xf1e6c8,0xb89f78,0x9aa89c][k%5],13*(rnd()-.5),.03,-3.2+6.4*rnd(),r*1.3,r*.65,r,rnd()*.3)
+    }
+    reefGrass(g,rnd,time)
+  }
   if(i===4){
     // Violet reef floor: boulders, rubble and a pebble bed under the jellies.
     for(let k=0;k<40;k++){
@@ -159,6 +172,23 @@ export function habitat(g,b,i,time){
     mesh.setMatrixAt(k,o.matrix);mesh.setColorAt(k,color.set(c))
   })
   g.add(mesh)
+}
+
+// Seagrass tufts and algae among the marine gallery corals.
+function reefGrass(g,rnd,time){
+  const k=studio(g,time),{blade,cluster}=k
+  const grass=[0x58a964,0x7bc27a,0x3f8a58,0x9ad27c]
+  const alga=[0x6f8f3e,0x8f9a45,0x4d7a4a,0xa38a3c]
+  for(let c=0;c<22;c++){
+    const cx=12.5*(rnd()-.5),cz=-3+5.6*rnd()
+    const n=10+(rnd()*10|0)
+    for(let j=0;j<n;j++){
+      const a=rnd()*tau,d=.35*rnd()**.7
+      blade('ribbon',grass[j%4],cx+d*cos(a),.03,cz+d*sin(a),[(rnd()-.5)*.5,1,(rnd()-.5)*.4],[0,0,1],.25+.4*rnd(),.03+.02*rnd(),'drift')
+    }
+    if(c%3===0)cluster(alga,cx,.15,cz,.2,.08,.16,5,.12,rnd,'drift',6)
+  }
+  k.finish()
 }
 
 // Glowing kelp, sea fans and algae tufts on the jellyfish gallery floor,
