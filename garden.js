@@ -5,7 +5,59 @@ import {studio,tau,rng} from './indoor-kit.js'
 export function garden(T,root,mobile,asset){
   const {sin,cos,PI}=Math, random=rng(772),pick=a=>a[Math.floor(random()*a.length)]
   const lamp='lamp', dark=0x060716, navy=0x0e132c, copper=0xc1804d, clock={value:0}
-  const {box,rod,put,ball,beam,blade,finish}=studio(root,clock)
+  // What lies on the floor of a round bowl is drawn where the eye sees it:
+  // through the flat surface by Snell's law (solved along the eye ray), or
+  // through the curved side wall, which widens it like a cylindrical lens.
+  const bowls=[]
+  for(const s of [-1,1])for(let i=0;i<3;i++)for(let j=0;j<3;j++)bowls.push(new T.Vector2(s*(1.38+1.72*j),-16.36-1.586*i))
+  const dry=studio(root,clock),wet=studio(root,clock,{uniforms:{bowls:{value:bowls}},glsl:`
+    uniform vec2 bowls[${bowls.length}];
+    const float N=1.333,S=1.292,R=.35;
+    // Where the ray from p to the eye leaves the flat surface, and the image.
+    vec3 surface(vec3 p,vec3 e,out vec3 H){
+      float d=S-p.y,h=e.y-S;
+      vec2 D=p.xz-e.xz;float rho=length(D);
+      vec2 dir=rho>1e-5?D/rho:vec2(1.,0.);
+      float lo=0.,hi=rho;
+      for(int k=0;k<14;k++){
+        float x=.5*(lo+hi),u=rho-x;
+        if(x/sqrt(x*x+h*h)>N*u/sqrt(u*u+d*d))hi=x;else lo=x;
+      }
+      float x=.5*(lo+hi),u=rho-x;
+      H=vec3(e.x+dir.x*x,S,e.z+dir.y*x);
+      return H+normalize(H-e)*sqrt(u*u+d*d)/N;
+    }
+    // The instance's origin picks the bowl and the path, so that a petal
+    // is never split between the surface and the side wall.
+    vec3 bend(vec3 p,vec3 e,vec3 o){
+      if(S-p.y<=0.)return p;
+      vec2 c=bowls[0];float best=1e9;
+      for(int i=0;i<${bowls.length};i++){
+        vec2 q=o.xz-bowls[i];
+        if(dot(q,q)<best){best=dot(q,q);c=bowls[i];}
+      }
+      if(e.y-S>.002&&S-o.y>0.){
+        vec3 H;surface(o,e,H);
+        if(length(H.xz-c)<R*.985)return surface(p,e,H);
+      }
+      vec2 toC=c-e.xz;float De=length(toC)-R;
+      if(De<.02)return p;
+      vec2 v=toC/(De+R),w=vec2(-v.y,v.x),q=p.xz-c;
+      float a=dot(q,v),b=dot(q,w),s=max(R+a,.002);
+      // A curved water surface (paraxial): image depth behind the front wall
+      // and its lateral magnification, kept at the object's depth so that the
+      // projection matches while the drawing order stays as it was.
+      float image=1./(N/s-(N-1.)/R),m=N*image/s*(De+s)/(De+image);
+      vec2 xz=c+v*a+w*R*tanh(b*m/R);
+      return vec3(xz.x,e.y+(p.y-e.y)*(De+s)/(De+s/N),xz.y);
+    }`})
+  let {box,rod,put,ball,beam,blade}=dry
+  function underwater(draw){
+    ({box,rod,put,ball,beam,blade}=wet)
+    draw()
+    ;({box,rod,put,ball,beam,blade}=dry)
+  }
+  function finish(){dry.finish();wet.finish()}
   const fish=[],bubbles=[],glass=[],glows=[]
   const c=new T.Color()
   function add(geometry,material,x=0,y=0,z=0){
@@ -178,29 +230,35 @@ export function garden(T,root,mobile,asset){
   // The banqueting room beneath wisteria and the hanji lantern room.
   // Flowers follow the real tanks: papery bracts gathered into balls, layered
   // roses in the trays, and stem plants with paired leaves under blue light.
-  const axis=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),rad=new T.Vector3()
+  const axis=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),rad=new T.Vector3(),white=new T.Color(0xffffff)
   // n petals around an axis; tilt 0 lies open, larger tilts close into a cup.
-  function flower(x,y,z,dir,len,n,tilt,col,twist=0,wid=len*.86){
+  // No two real petals match: each one varies a little in length, spacing,
+  // lift and tone, which keeps a ring of them from reading as a stamped star.
+  function flower(x,y,z,dir,len,n,tilt,col,twist=0,wid=len*.86,kind='petal',jit=.14){
     axis.set(...dir).normalize()
     e1.set(Math.abs(axis.y)<.9?0:1,Math.abs(axis.y)<.9?1:0,0).cross(axis).normalize()
     e2.crossVectors(axis,e1)
-    const ct=cos(tilt),st=sin(tilt)
     for(let k=0;k<n;k++){
-      const a=twist+k*tau/n
+      const a=twist+(k+(random()-.5)*jit*2)*tau/n,t=tilt+(random()-.5)*jit*1.5
+      const ct=cos(t),st=sin(t),l=len*(1+(random()-.5)*jit*1.8)
       rad.copy(e1).multiplyScalar(cos(a)).addScaledVector(e2,sin(a))
-      blade('petal',col,x,y,z,
+      blade(kind,c.set(col).multiplyScalar(1+(random()-.5)*jit).getHex(),x,y,z,
         [rad.x*ct+axis.x*st,rad.y*ct+axis.y*st,rad.z*ct+axis.z*st],
-        [axis.x*ct-rad.x*st,axis.y*ct-rad.y*st,axis.z*ct-rad.z*st],len,wid)
+        [axis.x*ct-rad.x*st,axis.y*ct-rad.y*st,axis.z*ct-rad.z*st],l,wid*l/len)
     }
   }
-  // Bougainvillea or hydrangea: small three- and four-bract florets on a ball.
+  // Hydrangea or bougainvillea: four-sepal florets with a pale eye, packed
+  // over a ball so the head reads as a dome of separate little flowers.
   function cluster(x,y,z,R,palette,n=8){
-    ball(0xd9efe4,x,y,z,R*.4,R*.36,R*.4,0,lamp)
-    for(let k=0;k<n;k++){
-      const th=Math.acos(1-1.55*(k+.5)/n),ph=k*2.4+random()
+    ball(0xd9efe4,x,y,z,R*.42,R*.38,R*.42,0,lamp)
+    const m=mobile?n:Math.round(n*1.5)
+    for(let k=0;k<m;k++){
+      const th=Math.acos(1-1.6*(k+.5)/m),ph=k*2.4+random()
       const d=[sin(th)*cos(ph),cos(th),sin(th)*sin(ph)]
       const col=c.set(pick(palette)).multiplyScalar(.85+.3*random()).getHex()
-      flower(x+d[0]*R*.6,y+d[1]*R*.6,z+d[2]*R*.6,d,R*.62,3+k%2,.55,col,random()*tau)
+      const s=R*(mobile?.62:.5)
+      flower(x+d[0]*R*.6,y+d[1]*R*.6,z+d[2]*R*.6,d,s,4,.5,col,random()*tau,s*.9)
+      if(!mobile)put('bud',c.set(col).lerp(white,.6).getHex(),x+d[0]*R*.64,y+d[1]*R*.64,z+d[2]*R*.64,s*.13,s*.13,s*.13,0,lamp)
     }
   }
   const leafy=[0x3fae93,0x58c4a4,0x2f8f86,0x6fd0ad]
@@ -239,25 +297,47 @@ export function garden(T,root,mobile,asset){
   }
   // Cut flowers as they float in the gallery bowls and trays, seen from above.
   const shade=(col,k)=>c.set(col).multiplyScalar(k).getHex()
-  function daisy(x,y,z,r,col,eye=0xf2cf3a){
-    flower(x,y,z,[0,1,0],r,mobile?9:11,.08,col,random()*tau,r*.36)
-    ball(eye,x,y+.004,z,r*.3,r*.16,r*.3,0,lamp)
+  // A ring of small dots on top of a domed eye: disc florets and pollen.
+  function dots(x,y,z,r,n,col,size){
+    const a=random()*tau
+    for(let k=0;k<n;k++){
+      const b=a+k*tau/n
+      put('bud',col,x+r*cos(b),y,z+r*sin(b),size,size*.8,size,0,lamp)
+    }
   }
+  // Two staggered rows of slim rays around a domed, speckled yellow eye.
+  function daisy(x,y,z,r,col,eye=0xf2cf3a){
+    const a=random()*tau,n=mobile?9:13
+    flower(x,y,z,[0,1,0],r,n,.1,shade(col,.9),a,r*.3)
+    if(!mobile)flower(x,y+.002,z,[0,1,0],r*.86,n,.2,col,a+PI/n,r*.28)
+    ball(eye,x,y+.004,z,r*.3,r*.2,r*.3,0,lamp)
+    if(!mobile)dots(x,y+.004+r*.16,z,r*.17,7,shade(eye,.7),r*.055)
+  }
+  // Long outer rays, a short inner ring cupped upright, then a dark disc
+  // edged with a ring of pollen.
   function gerbera(x,y,z,r,col,eye=0x6b4a1e){
     const a=random()*tau
-    flower(x,y,z,[0,1,0],r,mobile?10:13,.05,col,a,r*.34)
-    flower(x,y+.003,z,[0,1,0],r*.62,mobile?6:8,.4,shade(col,1.12),a+.2,r*.3)
+    flower(x,y,z,[0,1,0],r,mobile?12:16,.06,col,a,r*.3)
+    flower(x,y+.002,z,[0,1,0],r*.78,mobile?8:12,.22,shade(col,1.1),a+.13,r*.26)
+    if(!mobile)flower(x,y+.004,z,[0,1,0],r*.4,10,.75,shade(col,.78),a+.3,r*.2)
     ball(eye,x,y+.006,z,r*.24,r*.12,r*.24,0,lamp)
+    if(!mobile)dots(x,y+.006+r*.08,z,r*.2,9,0xffe27a,r*.045)
   }
-  // Stacked rings closing toward the top: chrysanthemum pompons and dahlias.
-  function pompon(x,y,z,r,col,rings=[10,8,5],wid=.42){
-    const a=random()*tau
-    rings.forEach((n,k)=>flower(x,y+k*r*.13,z,[0,1,0],r*(1-.2*k),n,.15+.42*k,shade(col,.84+.1*k),a+k*.5,r*(wid-.05*k)))
+  // Stacked rings of pointed, scooped rays closing toward a tight bud:
+  // dahlias and chrysanthemum pompons.
+  function pompon(x,y,z,r,col,rings=[12,10,8,6],wid=.5){
+    const a=random()*tau,list=mobile?rings.slice(0,3):rings,m=list.length
+    list.forEach((n,k)=>flower(x,y+k*r*.11,z,[0,1,0],r*(1-.6*k/m),n,.12+1.15*k/m,shade(col,.8+.32*k/m),a+k*.5,r*wid*(1-.25*k/m),'quill'))
+    ball(shade(col,1.15),x,y+m*r*.11,z,r*.12,r*.1,r*.12,0,lamp)
   }
+  // Fringed blue tubes around a dark, purple eye.
   function cornflower(x,y,z,r,col){
-    pompon(x,y,z,r,col,[8,6],.3)
-    ball(0x1a1650,x,y+.01,z,r*.2,r*.14,r*.2,0,lamp)
+    const a=random()*tau
+    flower(x,y,z,[0,1,0],r,mobile?7:11,.25,col,a,r*.34,'quill')
+    flower(x,y+.003,z,[0,1,0],r*.6,mobile?5:8,.75,shade(col,1.25),a+.3,r*.28,'quill')
+    ball(0x1a1650,x,y+.01,z,r*.18,r*.14,r*.18,0,lamp)
   }
+  const greens=[0x3f8a4a,0x5aa35a,0x2f7044,0x6cb565]
   const sets={
     blue:{under:[0x6f93d8,0x9db8ea,0xdfe7f5],heads:[
       [4,(x,y,z,r)=>cluster(x,y,z,r*.95,[0x8cb4ff,0xa8c6ff,0x7ea0f0,0xc6dcff],mobile?5:6)],
@@ -289,6 +369,11 @@ export function garden(T,root,mobile,asset){
     while(t<P-size){
       const r=size*(.85+.35*random()),[px,pz]=at(t)
       head(set,px,y+.008*random(),pz,r)
+      // A leaf or two slips out from under most heads.
+      if(!mobile&&random()<.7){
+        const o=random()*tau
+        for(const b of [o,o+2.2+random()])blade('leaf',pick(greens),px+cos(b)*r*.5,y-.004,pz+sin(b)*r*.5,[cos(b),.12,sin(b)],[0,1,0],r*1.05,r*.48)
+      }
       t+=r*1.75
     }
     for(let t=0;t<P;t+=size*1.4){
@@ -299,7 +384,7 @@ export function garden(T,root,mobile,asset){
   function wreath(x,z,set){
     for(const [R,size] of mobile?[[.29,.05]]:[[.312,.037],[.248,.035]]){
       const a0=random()*tau
-      garland(set,t=>[x+R*cos(a0+t/R),z+R*sin(a0+t/R)],tau*R,1.262,size)
+      garland(set,t=>[x+R*cos(a0+t/R),z+R*sin(a0+t/R)],tau*R,1.005+(R<.3?.012:0),size)
     }
   }
   function frame(x,z,y,set){
@@ -332,13 +417,13 @@ export function garden(T,root,mobile,asset){
       const blue=round&&(i+j+(s>0?1:0))%3!==0
       const base=round?(blue?0xeef5ff:0xfff1e8):warm?0xffd17e:0xfd9ee4
       if(round){
-        // A wreath of cut flowers floats against the glass, leaving the
-        // bright white floor open in the middle; white stones ring the bowl.
+        // A wreath of cut flowers lies on the floor against the glass,
+        // leaving the bright white floor open in the middle; refraction lifts
+        // it toward the rim as in the gallery. White stones ring the bowl.
         const x=s*(1.38+1.72*j),z=-16.36-1.586*i
         rod(navy,x,.461,z,.43,.92,lamp)
         rod(0x4b597f,x,.926,z,.426,.042,lamp)
         rod(0xd9e1ee,x,.955,z,.47,.03,lamp)
-        rod(base,x,.97,z,.355,.03,lamp)
         glass.push([x,1.137,z,.351,.343,1])
         for(let k=0;k<24;k++){
           const p=a=>[x+.35*cos(a),1.306,z+.35*sin(a)]
@@ -349,7 +434,11 @@ export function garden(T,root,mobile,asset){
           const a=random()*tau,r=.37+.095*random(),q=.012+.011*random()
           put('rock',pick([0xf4f8ff,0xe3e9f2,0xffffff,0xd2dae6]),x+r*cos(a),.972+q*.3,z+r*sin(a),q,q*.6,q*1.1,random()*tau,lamp)
         }
-        wreath(x,z,blue?sets.blue:sets.warm)
+        underwater(()=>{
+          // The floor is a fine fan so that the bend follows it across.
+          for(let k=0;k<6;k++)rod(base,x,.97+.0001*k,z,.355*(1-k/6),.03,lamp)
+          wreath(x,z,blue?sets.blue:sets.warm)
+        })
         glow(x,1.09,z,1.34,.86,base,.236)
         swim(x,1.095,z,.222,.094,3,gold,true)
         continue
