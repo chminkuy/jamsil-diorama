@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r52'
-import {capacity,visibleCount,layers} from './schools.js?v=r52'
-import {poolLight,shadows} from './water-light.js?v=r52'
-import {breathing,finishSkin} from './fish-detail.js?v=r52'
-import {modelNames, specimen} from './fish-models.js?v=r52'
-import {createSplash} from './splash.js?v=r52'
+import {schoolDynamics} from './flocking.js?v=r53'
+import {capacity,visibleCount,layers} from './schools.js?v=r53'
+import {poolLight,shadows} from './water-light.js?v=r53'
+import {breathing,finishSkin} from './fish-detail.js?v=r53'
+import {modelNames, specimen} from './fish-models.js?v=r53'
+import {createSplash} from './splash.js?v=r53'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -152,13 +152,13 @@ function fauna(T,scene,mobile,fresh) {
     rainwrasse:{h:.165,c:0x3fbead,a:0x46bba2,w:.78,top:.204},
     mudgoby:{h:.106,c:0xb9a070,a:0x987443,w:.85},
     cleaner:{like:'jack',h:.118,c:0x4f8fe6,a:0x2b62c8,w:.72},
-    damsel:{h:.21,c:0x4b4c55,a:0x34363f},
+    damsel:{h:.21,c:0x5d6559,a:0x434a43},
     sawtail:{like:'tang',h:.25,c:0x52575c,a:0x3d4246},
     gtrevally:{like:'jack',h:.27,c:0xd7b448,a:0xe9c94d},
     yellowtail:{like:'jack',h:.2,c:0x93a7b5,a:0xf2c53a},
     pompano:{like:'jack',h:.38,c:0xb7c3c9,a:0xe2b54b},
     maomao:{h:.25,c:0x3c63b9,a:0x29489a},
-    yfintang:{like:'tang',h:.29,c:0x625f72,a:0xf0c93a},
+    yfintang:{like:'tang',h:.29,c:0x8a929c,a:0x7fa3b8},
     remora:{like:'jack',h:.095,c:0x3b3f44,a:0x2b2e33,w:.8},
     grunt:{like:'jack',h:.2,c:0x8a8a62,a:0x6d6a49},
     percula:{like:'clown',h:.225,c:0xff5a12,a:0xff6a1f},
@@ -440,7 +440,7 @@ function fauna(T,scene,mobile,fresh) {
     frontosa:[.31,.1,0x1d2d52,0xe9edf3,0x3d5b95],
     rummynose:[.12,.05,0x9fb2a8,0xdee6e0,0xc8d0cc],
     glasscat:[.1,.035,0xbfcdd3,0xe8f0f2,0xd8e2e6],
-    xray:[.13,.05,0xc4b58a,0xe4ddc2,0x2b2a22],
+    xray:[.13,.05,0xc4b58a,0xe4ddc2,0xb8452e],
     lungfish:[.075,.074,0x5a4a38,0x8b7b60,0x6a5a48],
     polypterus:[.08,.07,0x5d5a40,0xa8a37a,0x5a5640],
     tilapia:[.26,.1,0x56605c,0xa9b2ae,0x6a6868],
@@ -451,7 +451,7 @@ function fauna(T,scene,mobile,fresh) {
     metynnis:[.42,.07,0x97a397,0xd6dccf,0xd0603a],
     silverdollar:[.42,.07,0xb7c1c5,0xe7edef,0xc87050],
     loach:[.2,.08,0xe07a20,0xf3a242,0xd83a20],
-    pleco:[.13,.11,0x3b3931,0x6b6757,0x3b3931],
+    pleco:[.13,.11,0x4a3524,0x7a6448,0x4a3524],
     midas:[.3,.1,0xe5661a,0xf7982d,0xe06018],
     ribbon:[.045,.035,0x1c2c8c,0x2c4fd2,0xf6d21a]
   };
@@ -1096,6 +1096,7 @@ function fauna(T,scene,mobile,fresh) {
     sawtail:tint('(1.-smoothstep(.18,.3,length(vec2(fract(x*28.)-.5,objectCoord.y*10.))))*step(-.37,x)*step(x,-.24)',ink,.9),
     foxface:[...tint('smoothstep(.24,.3,x)',white,.95),...tint('(1.-smoothstep(.022-aa,.022+aa,abs(x-.37+.45*objectCoord.y)))*step(.22,x)',ink),
       ...tint('smoothstep(.2,.26,x)*(1.-smoothstep(-.14,-.06,objectCoord.y))',ink,.9)],
+    yfintang:tint('1.-smoothstep(.03,.07,length(vec2(x-.2,objectCoord.y+.03)))',0xf0d040,.95),
     spinefoot:[...stripes(80,0x3c7fd0,.55,.35),...bars([.33],.022,0x3a3a3a,.8,.3)],
     cardinal:stripes(70,0x6a3a1c,.7),
     purpletang:[...spots(46,.12,v3(0x17122a),.7),...tint('1.-smoothstep(-.4,-.33,x)',0xffd21a)],
@@ -1114,7 +1115,7 @@ function fauna(T,scene,mobile,fresh) {
     mirrorcarp:scales('vec3(.21,.15,.06)'),
     sweetfish:tint('1.-smoothstep(.022,.034,length(vec2(x-.22,(objectCoord.y-.012)*1.4)))',0xf2cf3a),
     algae:stripe(0,.012,0x2b2318,.8),
-    xray:stripe(-.01,.01,0x2b2a22,.6),
+    xray:[...stripe(-.01,.01,0x2b2a22,.6),...tint('1.-smoothstep(-.4,-.3,x)',0xd8321a,.85)],
     pangasius:stripe(.01,.008,0x2a3138,.45),
     frontosa:bars([.38,.23,.08,-.08,-.22,-.35],.04,0x17244a,.92),
     rummynose:[...tint('smoothstep(.3,.38,x)',0xd8221a,.9),...bars([-.36],.018,ink,1)],

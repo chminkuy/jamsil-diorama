@@ -1,6 +1,6 @@
 // Small wall tanks along the walking hall. Local frame: the glass is the plane
 // z=0 facing +z (the visitor), the tank runs along x and its floor is y=0.
-import {studio,rng} from './indoor-kit.js?v=r52'
+import {studio,rng} from './indoor-kit.js?v=r53'
 const {sin,cos,atan2}=Math
 export const SIDE_DEPTH=.72
 function backdrop(T,g,L,H,D,top,bottom){

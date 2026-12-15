@@ -14,7 +14,7 @@ const profiles={
   knifefish: [.129,.052,'505d66','95aab6','e6e7dc','9eacb2',.021,58],
   pangasius: [.129,.109,'173144','6f9dae','d9e1dc','213847',.017,0],
   moray:     [.073,.062,'533624','976946','d19e72','654739',.014,0],
-  lookdown:  [.261,.052,'427c93','cce4ea','f7f4eb','afbdc1',.033,50],
+  lookdown:  [.36,.052,'427c93','cce4ea','f7f4eb','afbdc1',.033,50],
   banggai:   [.195,.078,'81858a','e5eff7','fcf9ec','1c2231',.059,28],
   pajama:    [.201,.097,'829678','c7cd9c','efdac3','ddbd99',.065,25],
   cleaner:   [.098,.047,'5180c9','75ceff','effaff','6caffc',.027,42],
