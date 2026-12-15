@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r56'
+import {icon} from './icons.js?v=r57'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
@@ -123,7 +123,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').textContent=(which==='sky'?'서울스카이':'아쿠아리움')+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r56'):import('./aquarium.js?v=r56'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r57'):import('./aquarium.js?v=r57'))
         if(id!==request)return
         if(which==='aqua')stops.aqua=mod.stops
         memory[which]=which==='sky'?mod.createSky(scene,tower):mod.createAqua(mobile)
@@ -218,7 +218,28 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       e.stopImmediatePropagation();e.preventDefault();fn(e)
     },{capture:true,passive:false})
   }
+  // Pointing at an animal shows its name and a hand cursor; clicking opens its card.
+  const tip=document.createElement('div')
+  tip.style.cssText='position:fixed;z-index:30;pointer-events:none;display:none;padding:5px 11px;border-radius:999px;background:rgba(4,28,40,.86);color:#eafcff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);border:1px solid rgba(120,230,255,.55);white-space:nowrap;transform:translate(-50%,-135%)'
+  document.body.append(tip)
+  let hoverAt=0
+  function hoverOff(){tip.style.display='none';canvas.style.cursor=''}
+  function hover(e){
+    if(place!=='aqua'||e.pointerType==='touch'||$('#graphics').hidden===false){hoverOff();return}
+    const now=performance.now()
+    if(now-hoverAt<50)return
+    hoverAt=now
+    const point=new T.Vector2(e.clientX/innerWidth*2-1,1-2*e.clientY/innerHeight)
+    const picked=walking()?model.walk.pick(point,camera,true):null
+    const name=walking()?(picked?.host?null:picked?.name):model.identify(room,point,camera,true)
+    if(!name){hoverOff();return}
+    tip.textContent=name
+    tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.display='block'
+    canvas.style.cursor='pointer'
+  }
+  canvas.addEventListener('pointerleave',hoverOff)
   intercept(canvas,'pointerdown',e=>{
+    hoverOff()
     if(place==='aqua'&&guide.hide()){tap=null;return}
     if(!followed&&!manual())return
     canvas.setPointerCapture(e.pointerId)
@@ -226,7 +247,9 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     if(pointers.size>1){tap=null;pointers.forEach(p=>p.travel=500)}
   })
   intercept(canvas,'pointermove',e=>{
-    const p=pointers.get(e.pointerId);if(!p)return
+    const p=pointers.get(e.pointerId)
+    if(!p){hover(e);return}
+    hoverOff()
     const deltaX=e.clientX-p.x,deltaY=e.clientY-p.y,before=pointers.size===2?pinch():0
     p.x=e.clientX;p.y=e.clientY;p.travel+=Math.hypot(deltaX,deltaY)
     if(before)zoom(before/Math.max(2,pinch()))

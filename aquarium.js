@@ -1,17 +1,17 @@
-import {gharialPool} from './gharial.js?v=r56'
-import {poolLight,rippleBed,relief,illuminate,gravel} from './water-light.js?v=r56'
-import {colonies} from './coral.js?v=r56'
+import {gharialPool} from './gharial.js?v=r57'
+import {poolLight,rippleBed,relief,illuminate,gravel} from './water-light.js?v=r57'
+import {colonies} from './coral.js?v=r57'
 import * as T from './assets/three.module.min.js'
-import {studio,tau,rng,sign,tiles} from './indoor-kit.js?v=r56'
-import {makeWalk} from './aqua-walk.js?v=r56'
-import {marine,freshwater} from './marine.js?v=r56'
-import {guide,itinerary} from './aqua-guide.js?v=r56'
-import {riverside} from './riverside.js?v=r56'
-import {playzone} from './playzone.js?v=r56'
-import {garden} from './garden.js?v=r56'
-import {habitat,riverWalk} from './exhibits.js?v=r56'
-import {riverplants} from './riverplants.js?v=r56'
-export {stops} from './aqua-guide.js?v=r56'
+import {studio,tau,rng,sign,tiles} from './indoor-kit.js?v=r57'
+import {makeWalk} from './aqua-walk.js?v=r57'
+import {marine,freshwater} from './marine.js?v=r57'
+import {guide,itinerary} from './aqua-guide.js?v=r57'
+import {riverside} from './riverside.js?v=r57'
+import {playzone} from './playzone.js?v=r57'
+import {garden} from './garden.js?v=r57'
+import {habitat,riverWalk} from './exhibits.js?v=r57'
+import {riverplants} from './riverplants.js?v=r57'
+export {stops} from './aqua-guide.js?v=r57'
 const {sin,cos,PI}=Math
 const glow=0x61e9ff, navy=0x122641, ink=0x0b1630
 const rooms=[
@@ -570,14 +570,14 @@ export function createAqua(mobile){
     return [...new Set(objects(i).map(m=>m.userData.species))]
   }
   const picker=new T.Raycaster()
-  function identify(i,ndc,camera){
+  function identify(i,ndc,camera,peek=false){
     picker.setFromCamera(ndc,camera)
     if(i===18)return gardenRoom.identify(picker.ray)
     const hit=picker.intersectObjects(objects(i),false)[0]
     if(hit){
       const info=hit.object.userData
       const name=info.byIndex?.[hit.instanceId]??info.species
-      if(!info.byIndex)target={name,mesh:hit.object,k:hit.instanceId}
+      if(!info.byIndex&&!peek)target={name,mesh:hit.object,k:hit.instanceId}
       return name
     }
   }

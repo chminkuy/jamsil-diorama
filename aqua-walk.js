@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.min.js'
-import {halls} from './aqua-halls.js?v=r56'
-import {stops} from './aqua-guide.js?v=r56'
+import {halls} from './aqua-halls.js?v=r57'
+import {stops} from './aqua-guide.js?v=r57'
 const $=q=>document.querySelector(q)
 const {clamp,lerp,smoothstep}=T.MathUtils
 const {sin,cos,PI,abs,max,min,hypot}=Math
@@ -179,11 +179,11 @@ export function makeWalk({mount,restore,objects,identify,build}){
       }
     }else badge.hidden=true
   }
-  function pick(point,camera){
+  function pick(point,camera,peek=false){
     ray.setFromCamera(point,camera)
     if(d<11&&ray.intersectObject(path.greeter.desk,true).length)return {host:true}
     if(loc.section.id===18){
-      const name=identify(18,point,camera)
+      const name=identify(18,point,camera,peek)
       return name?{name,id:18}:null
     }
     const visible=activeSections.filter(s=>s.start<d+10&&s.end>d-10)
@@ -194,7 +194,7 @@ export function makeWalk({mount,restore,objects,identify,build}){
       }
       const hit=ray.intersectObjects(objects(s.id),false)[0]
       if(hit&&hit.distance<20){
-        const name=identify(s.id,point,camera)
+        const name=identify(s.id,point,camera,peek)
         if(name)return {name,id:s.id}
       }
     }
