@@ -3,7 +3,6 @@ import {capacity,visibleCount,layers} from './schools.js'
 import {poolLight,shadows} from './water-light.js'
 import {breathing,finishSkin} from './fish-detail.js'
 import {modelNames, specimen} from './fish-models.js'
-import {anemones,den} from './coral.js'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -908,9 +907,7 @@ function fauna(T,scene,mobile,fresh) {
     beluga:'float flex=smoothstep(.0,2.18,-p.x);p.y+=sin(t*2.12+id+1.72*p.x)*flex*.39;p.z+=sin(t*1.6+id+1.11*p.x)*flex*.095;if(bone==3.)p.y+=sin(t*1.73+id+abs(p.z))*(abs(p.z)-.34)*.175;if(bone==4.)p.y+=sin(t*2.12+id+1.72*p.x)*abs(p.z)*.107;',
     penguin:'float fast=1.-smoothstep(.35,.92,instanceMatrix[1].y);if(bone==5.){float k=max(.0,.448-p.y);p.x+=sign(p.x)*k*(.13+fast*.28+sin(t*2.83+id)*.06+fast*.17*sin(t*7.1+id));p.z+=fast*sin(t*7.1+id)*k*.61;}else if(p.y>.493){float n=smoothstep(.493,.585,p.y);float a=n*sin(t*1.27+id)*.29;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;float tilt=fast*n*1.21;p.yz=vec2(.62,.042)+mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*(p.yz-vec2(.62,.042));}else if(p.y<.14){p.z-=fast*max(0.,p.z)*.71;}',
     jelly:'float contraction=sin(t*(2.16+.33*sin(id))+id);float d=max(0.,-p.y);if(bone<7.5){p.xz*=1.+.134*contraction*(1.-p.y*1.98);p.y*=1.-.082*contraction;}else{p.xz*=1.+.12*contraction*exp(-d*4.);p.x+=d*.155*sin(t*1.74+id-d*3.3+p.z*3.1);p.z+=d*.125*cos(t*1.3+id-d*2.81+p.x*4.);}',
-    reef:'float wave=t*(5.7+.6*sin(id))+id+4.8*p.x;p.z+=sin(wave)*.113*smoothstep(.019,.54,-p.x);if(bone==1.)p.y+=sin(t*8.+id)*.039;',
-    // Resting in its hole: a slow ripple down the hidden body, the head nodding as it breathes.
-    moray:'float flex=smoothstep(-.25,.55,-p.x);p.z+=sin(t*1.25+id+5.2*p.x)*.04*flex;p.y+=sin(t*.93+id)*.014*smoothstep(.15,.5,p.x);'
+    reef:'float wave=t*(5.7+.6*sin(id))+id+4.8*p.x;p.z+=sin(wave)*.113*smoothstep(.019,.54,-p.x);if(bone==1.)p.y+=sin(t*8.+id)*.039;'
   };
   // The bands are evaluated in body space, preserving their curved edges
   // even when a close inspection fills the screen with an individual fish.
@@ -1200,8 +1197,8 @@ function fauna(T,scene,mobile,fresh) {
     mat.customProgramCacheKey=()=> 'jamsilSwim-'+kind;
     mat.onBeforeCompile=s=>{
       s.uniforms.marineTime=clock;
-      s.vertexShader='uniform float marineTime;attribute float bone; attribute vec4 anatomy;attribute float beat; varying vec4 detail; varying vec3 objectCoord;varying vec3 tankCoord;varying float region;\n'+s.vertexShader.replace('#include <begin_vertex>',[
-        'vec3 p=position;float t=marineTime+beat;float id=float(gl_InstanceID)*2.399963;',
+      s.vertexShader='uniform float marineTime;attribute float bone; attribute vec4 anatomy; varying vec4 detail; varying vec3 objectCoord;varying vec3 tankCoord;varying float region;\n'+s.vertexShader.replace('#include <begin_vertex>',[
+        'vec3 p=position;float t=marineTime;float id=float(gl_InstanceID)*2.399963;',
         motion,
         'detail=anatomy;',breathing(kind,base,hasCover),
         'vec3 transformed=p;objectCoord=position;tankCoord=(instanceMatrix*vec4(p,1.)).xyz;region=bone;'
@@ -1239,18 +1236,8 @@ function fauna(T,scene,mobile,fresh) {
   const color=new C(),rig=new T.Object3D(),direction=new V(),point=new V(),ahead=new V();
   function add(room,kind,count,move,hero=false,base=count) {
     const {g,mat}=model(kind);
-    // Each batch shares the vertex buffers but carries its own per-fish beat:
-    // extra seconds of tail motion gained while that fish swims hard.
-    const shape=new T.BufferGeometry();
-    shape.setIndex(g.index);
-    for(const name in g.attributes)shape.setAttribute(name,g.attributes[name]);
-    for(const group of g.groups)shape.addGroup(group.start,group.count,group.materialIndex);
-    const beat=new T.InstancedBufferAttribute(new Float32Array(count),1);
-    beat.setUsage(T.DynamicDrawUsage);
-    shape.setAttribute('beat',beat);
-    const mesh=new T.InstancedMesh(shape,mat,count);
+    const mesh=new T.InstancedMesh(g,mat,count);
     mesh.name=kind;
-    mesh.userData.shape=g;
     mesh.userData.species=speciesNames[kind];
     mesh.boundingSphere=new T.Sphere(new V(0,2,0),25);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -1266,8 +1253,7 @@ function fauna(T,scene,mobile,fresh) {
     tank[room].root.add(mesh);
     g.computeBoundingBox()
     const dims=g.boundingBox.getSize(new V())
-    shape.boundingBox=g.boundingBox
-    const batch={count,hero,mesh,move,dims,base,beat}
+    const batch={count,hero,mesh,move,dims,base}
     tank[room].batches.push(batch)
     return batch
   }
@@ -1281,12 +1267,7 @@ function fauna(T,scene,mobile,fresh) {
   }
   // Independent looping paths are parameterized by time and shared within a shoal.
   // Smaller deviations and phase offsets keep the fish schooling as they turn.
-  // A bait ball: every `period` seconds the shoal draws into a milling sphere
-  // around `at` for about half a minute, then streams back out along its course.
-  const ease=(a,b,x)=>{const k=min(1,max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
-  const balled=({period,shift},t)=>{const c=((t+shift)%period+period)%period;return ease(0,10,c)*(1-ease(34,46,c))};
-  const ballPoint=new V();
-  function shoal(room,kind,count,size,center,spread,speed,phase,scatter,ball=null) {
+  function shoal(room,kind,count,size,center,spread,speed,phase,scatter) {
     const base=count
     count=capacity(kind,base)
     const [cx,cy,cz]=center,[rx,ry,rz]=spread;
@@ -1317,68 +1298,11 @@ function fauna(T,scene,mobile,fresh) {
       // Turn in a rolling wave, with the trailing group slightly deeper.
       p.set(cx+rx*sin(u)+a*rx*.06,cy+ry*(.57*b+.34*sin(u*2+phase)+.092*sin(t*.83+seed)),
         cz+rz*(.55*cos(u)+.355*d+.086*sin(seed+t*.71)));
-      const w=ball?balled(ball,t):0;
-      if(w>0){
-        // Shells of fish circle one axis together; inner shells turn faster.
-        const [bx,by,bz]=ball.at,R=ball.r,shell=.42+.58*sqrt(abs(d)),lat=.88*b;
-        const ring=R*shell*sqrt(1-lat*lat),angle=(.62+.22*a)/shell*t+seed+i*.61;
-        ballPoint.set(bx+.25*sin(t*.07)+ring*cos(angle),by+R*shell*lat*.9+.06*sin(t*1.3+seed),bz+ring*sin(angle));
-        p.lerp(ballPoint,w);
-      }
     }
     add(room,kind,count,(t,i)=>{
       params.i=i;
       swim(path,t,size*offsets[i][3],.084*sin(t*.98+i),.27);
     },false,base).school=spread;
-  }
-  // Clownfish keep to an anemone in pairs, the larger female leading. They
-  // hover over the tentacles and now and then sink down into them.
-  function host(room,kind,count,size,fallback) {
-    const habits=Array.from({length:count},(_,i)=>[range(0,tau),range(.8,1.2),range(.75,1.2),i%2?.86:1.1]);
-    let sites=null,site=null,habit=null;
-    function path(p,t) {
-      const [ph,pace,reach]=habit,s=site,nest=pow(max(0,sin(.11*t+ph*1.7)),6);
-      const a=pace*.95*t+ph,wobble=.06*s.r*sin(2.7*t+ph);
-      p.set(s.x+s.r*reach*(.6-.42*nest)*sin(a)+wobble,
-        s.y+s.h+s.r*((.42+.16*sin(.8*pace*t+ph))*(1-nest)-.3*nest),
-        s.z+s.r*reach*(.5-.34*nest)*cos(a)+.6*wobble);
-    }
-    add(room,kind,count,(t,i)=>{
-      if(!sites){
-        const found=anemones[room];
-        // Prefer the anemones nearest the glass so the pairs are easy to find.
-        sites=found?.length?[...found].sort((u,v)=>v.z-u.z):null;
-      }
-      const [x,y,z]=fallback;
-      site=sites?sites[(i>>1)%sites.length]:{x,y,z,r:.5,h:0};
-      habit=habits[i];
-      swim(path,t,size*habit[3],.12*sin(t*1.4+i),.5);
-    },false,count);
-  }
-  // A bottom feeder: `low` rises to 1 while it feeds, and progress `u` slows there.
-  function graze(room,kind,scale,course,speed,phase) {
-    const feeding=t=>pow(max(0,sin(.083*t+phase)),4);
-    const path=(p,t)=>course(p,t,speed*t+.9*speed/.083*cos(.083*t+phase),feeding(t));
-    add(room,kind,1,t=>{
-      swim(path,t,scale,.04*sin(t*.61));
-      rig.rotation.z-=.16*feeding(t);
-    },true).cruise=true;
-  }
-  // The moray rests in its den with only its head out, breathing and watching.
-  // Every minute or so it slides out halfway, looks around and backs in again.
-  function lurk(room,kind,scale,hole) {
-    const face=new V(...hole.face).normalize(),look=new V(),mouth=new V(hole.x,hole.y,hole.z);
-    const yaw0=atan2(-face.z,face.x);
-    const batch=add(room,kind,1,t=>{
-      const length=batch.dims.x*scale,out=pow(max(0,sin(.052*t+.9)),8);
-      const reach=length*(.26+.05*sin(t*.37)+.42*out);
-      const yaw=yaw0+.16*sin(t*.41)+.32*out*sin(t*.23),pitch=.07*sin(t*.29)+.1*out*sin(t*.17);
-      look.set(cos(yaw)*cos(pitch),sin(pitch),-sin(yaw)*cos(pitch));
-      // Pivot on the mouth of the hole so the hidden body stays inside the rock.
-      rig.position.copy(mouth).addScaledVector(look,reach-length*.5);
-      rig.rotation.set(.05*sin(t*.53),yaw,pitch,'YZX');
-      rig.scale.setScalar(scale);
-    },true);
   }
   function solo(room,kind,scale,path) {
     add(room,kind,1,t=>swim(path,t,scale,kind==='turtle'||kind==='green'?.61*cos(t*.437):kind==='lion'?.39*cos(t*.615):.046*sin(t*.61)),true).cruise=true;
@@ -1394,11 +1318,12 @@ function fauna(T,scene,mobile,fresh) {
   const loop=([cx,cy,cz],[rx,ry,rz],s,f)=>(p,t)=>p.set(cx+rx*sin(s*t+f),cy+ry*sin(t*.31+f),cz+rz*cos(s*t+f));
   if(!fresh){
   // Tropical reef: smaller paired clownfish, larger tangs and a school of silver fry.
-  lurk(1,'moray',1.32,den);
+  solo(1,'moray',1.32,loop([-2.96,1.02,1.71],[1.24,.18,.51],.19,.8));
   shoal(1,'lookdown',8,.53,[.3,3.43,1.15],[4.72,.67,1.03],.14,.92,1.46);
   shoal(1,'banggai',13,.265,[-2.68,1.53,1.82],[1.52,.45,.61],.17,1.6,2.13);
   shoal(1,'pajama',11,.26,[2.56,1.32,1.94],[1.87,.41,.54],-.14,.4,2.6);
-  host(1,'clown',10,.43,[-2.31,1.1,1.34]);
+  shoal(1,'clown',5,.41,[-2.31,1.47,1.34],[1.23,.56,.86],.259,.7,1.4);
+  shoal(1,'clown',5,.455,[2.34,1.64,1.12],[1.51,.58,.83],.172,.11,2.58);
   shoal(1,'tang',8,.629,[-.21,2.66,.45],[4.78,1.11,1.16],-.184,2.53,2.17);
   shoal(1,'yellow',12,.482,[.35,3.26,-.58],[4.45,1.05,1.26],.196,2.91,3.01);
   shoal(1,'angel',8,.627,[.19,2.06,-1.18],[4.78,1.04,1.09],-.148,.084,2.92);
@@ -1414,7 +1339,7 @@ function fauna(T,scene,mobile,fresh) {
   solo(2,'blackray',.913,(p,t)=>p.set(-8.58*sin(t*.134-.421),.896+.285*cos(t*.33),1.063+2.8*cos(t*.134-.421)));
   shoal(2,'cow',6,.321,[.39,4.51,-2.181],[8.19,.956,2.672],.167,-.21,1.29);
   shoal(2,'jack',12,1.03,[.5,2.58,-3.44],[8.34,1.27,1.72],-.144,2.85,1.86);
-  shoal(2,'sardine',104,.446,[-.3,4.55,-1.59],[9.43,1.82,2.26],.211,-.22,.61,{at:[-1.4,4.3,-.7],r:1.55,period:80,shift:52});
+  shoal(2,'sardine',104,.446,[-.3,4.55,-1.59],[9.43,1.82,2.26],.211,-.22,.61);
   shoal(2,'sardine',61,.312,[1.08,6.38,.84],[9,1.02,2.65],-.18,2.11,.8);
   shoal(2,'sardine',43,.254,[.18,1.82,2.18],[8.15,.47,1.34],.184,2.72,.87)
   // Overhead tunnel: all large animals cross above the acrylic shell.
@@ -1530,10 +1455,8 @@ function fauna(T,scene,mobile,fresh) {
     shoal(7,'mirrorcarp',5,.78,[0,2.8,.2],[5,.7,1.3],-.12,1.4,2.4);
     shoal(7,'sweetfish',18,.36,[.3,4,.6],[5,.5,1.3],.2,.9,1.5);
     shoal(7,'algae',5,.34,[-.2,.55,1.6],[4.8,.15,.6],-.16,3.3,2.6);
-    // Sturgeon cruise near the floor and now and then drop onto it to feed,
-    // slowing down with the snout lowered to sweep the barbels over the gravel.
-    graze(7,'sturgeon',1.78,(p,t,u,low)=>p.set(4.71*sin(u-.19),1.17-.74*low+.217*cos(.385*t)*(1-low),.15+1.66*cos(u-.19)),.147,.4);
-    graze(7,'sturgeon',1.45,(p,t,u,low)=>p.set(-4.88*sin(u-.81),1.31-.92*low+.247*cos(.251*t)*(1-low),-.2-1.69*cos(u-.81)),.176,2.9);
+    solo(7,'sturgeon',1.78,(p,t)=>p.set(4.71*sin(.147*t-.19),1.17+.217*cos(.385*t),.15+1.66*cos(.147*t-.19)));
+    solo(7,'sturgeon',1.45,(p,t)=>p.set(-4.88*sin(.176*t-.81),1.31+.247*cos(.251*t),-.2-1.69*cos(.176*t-.81)));
     shoal(8,'piranha',23,.413,[.12,2.31,-1.28],[5.29,1.21,1.38],.17,-.216,1.14);
     shoal(8,'cichlid',11,.337,[.12,2.65,1.21],[5.37,1.31,1.17],-.157,.46,2.561);
     shoal(8,'tetra',24,.136,[-.68,1.28,1.17],[3.68,.38,.8],-.23,1.88,.85)
@@ -1608,7 +1531,7 @@ function fauna(T,scene,mobile,fresh) {
     shoal(15,'purpletang',4,.4,[.3,3.4,.5],[4.8,.6,1.1],-.16,1.5,2.2);
     shoal(15,'foxface',3,.42,[-.2,2.2,-.8],[4.5,.5,.9],.14,3.6,2.4);
     shoal(15,'spinefoot',3,.42,[.5,1.8,.4],[4.4,.4,1],-.13,4.4,2.4);
-    host(15,'tomato',4,.3,[3.8,1.2,1.3]);
+    shoal(15,'tomato',4,.3,[3.8,1.2,1.3],[1,.3,.5],.26,.2,2);
     shoal(15,'sunburst',4,.34,[-.6,1.7,1.3],[4.3,.4,.6],.17,5.3,2.4);
     shoal(15,'pyramid',9,.34,[.2,3.9,-.3],[4.8,.4,1],-.18,.9,2.2);
     solo(15,'emperor',.56,loop([-.5,2.4,.2],[4.5,.4,1.2],.12,1.6));
@@ -1653,19 +1576,14 @@ function fauna(T,scene,mobile,fresh) {
     if(habitat.dynamics===undefined)habitat.dynamics=schoolDynamics(roomIndex,habitat.batches,mobile)
     const dynamics=habitat.dynamics
     dynamics?.begin(seconds)
-    const dt=min(.08,max(0,seconds-(habitat.last??seconds)))
-    habitat.last=seconds
-    for(const {mesh,count,hero,move,dims,base,flock,obstacle,beat} of habitat.batches) {
+    for(const {mesh,count,hero,move,dims,base,flock,obstacle} of habitat.batches) {
       mesh.count=hero?count:base===count&&['jelly','moon','penguin','lion','seal'].includes(mesh.name)
         ?max(1,Math.round(count*([.37,.59,.82,1][quality]??.82)*(mobile?.89:1)))
         :visibleCount(mesh.name,base,count,quality,mobile);
       for(let i=0;i<mesh.count;i++){
         move(seconds,i);
-        if(flock){
-          dynamics.apply(flock[i],rig)
-          // A fish working hard beats its tail up to three times as fast.
-          if(dt)beat.array[i]=(beat.array[i]+dt*1.9*(flock[i].effort??0))%628.3185
-        }else if(obstacle&&dynamics)dynamics.apply(obstacle,rig)
+        if(flock)dynamics.apply(flock[i],rig)
+        else if(obstacle&&dynamics)dynamics.apply(obstacle,rig)
         rig.updateMatrix();
         if(roomIndex===5)belugaFocus.copy(rig.position).add(tank[5].root.position);
         mesh.setMatrixAt(i,rig.matrix);
@@ -1678,10 +1596,7 @@ function fauna(T,scene,mobile,fresh) {
           shade.setMatrixAt(shade.count++,shadowRig.matrix)
         }
       }
-      if(flock){
-        for(let i=mesh.count;i<count;i++)flock[i].active=false
-        beat.needsUpdate=true
-      }
+      if(flock)for(let i=mesh.count;i<count;i++)flock[i].active=false
       mesh.instanceMatrix.needsUpdate=true;
     }
     if(shade)shade.instanceMatrix.needsUpdate=true

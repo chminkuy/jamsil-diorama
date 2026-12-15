@@ -1,14 +1,9 @@
 import * as T from './assets/three.module.min.js'
 import {rng,tau} from './indoor-kit.js'
 
-// Where each anemone grew, so clownfish can settle into it: {x,y,z,r,h} per room.
-export const anemones={}
-// The moray's den in room 1: the mouth of the hole and the way it faces.
-export const den={x:-4.05,y:.86,z:.62,face:[.36,0,.93]}
 // One indexed surface for the undulating plates and anemones in each tank.
 export function colonies(group,studio,room,time,mobile){
   const random=rng(754*room)
-  const sites=anemones[room]=[]
   const {sin,cos,sqrt}=Math
   const positions=[],indices=[],colors=[],sway=[]
   const tint=new T.Color()
@@ -74,18 +69,9 @@ export function colonies(group,studio,room,time,mobile){
     const r=.34+random()*.41,c=palette[(i*5+Math.floor(i/3))%6]
     studio.put('rock',0x416675,x,y*.44,z,r*1.06,y*.69,r,[.04,i,.09])
     if(i%3===0)antlers(x,y,z,r,c)
-    if(i%3===1){anemone(x,y,z,r*.83,c);sites.push({x,y,z,r:r*.83,h:r*.6})}
+    if(i%3===1)anemone(x,y,z,r*.83,c)
     if(i%3===2)for(let n=0;n<5;n++)
       cup(x+.17*cos(n*2.4),y+n*r*.138,z+.16*sin(n*2.4),r*(1-n*.115),c)
-  }
-  if(room===1){
-    // A pile of rock with a dark hole facing the glass for the moray.
-    const {x,y,z,face:[fx,,fz]}=den,a=Math.atan2(fx,fz),bx=x-fx*.62,bz=z-fz*.62
-    studio.put('rock',0x3a5866,bx,.42,bz,1.12,.6,.86,[.1,a+.4,.05])
-    studio.put('rock',0x456a74,bx+.08,1.34,bz-.08,.92,.46,.74,[.2,a+1.1,-.12])
-    studio.put('rock',0x3f606b,bx-fz*.62,.92,bz+fx*.62,.46,.52,.5,[.3,a,.2])
-    studio.put('rock',0x4b6f78,bx+fz*.6,.9,bz-fx*.6,.42,.48,.46,[-.2,a+2,.1])
-    studio.put('round',0x03090d,x,y,z,.27,.2,.06,a)
   }
   const geo=new T.BufferGeometry()
   for(const [name,values,size] of [['position',positions,3],['color',colors,3],['sway',sway,1]])

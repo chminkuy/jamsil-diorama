@@ -77,7 +77,7 @@ export function sideTank(T,parent,kind,seed,objects){
   // a tighter ellipse. This keeps the side windows at one draw per species.
   function school(room,name,count,length,speed,low,high){
     const source=objects(room).find(o=>o.userData.species===name)
-    const mesh=new T.InstancedMesh(source.userData.shape??source.geometry,source.material,count)
+    const mesh=new T.InstancedMesh(source.geometry,source.material,count)
     mesh.userData={species:name,room}
     mesh.frustumCulled=false
     mesh.boundingSphere=new T.Sphere(new T.Vector3(),L)
