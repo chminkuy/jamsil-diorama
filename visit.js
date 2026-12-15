@@ -37,10 +37,13 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   function stopFollow(){
     followed=null;tracking.hidden=bar2.hidden=true
     slow=false;slowBtn.setAttribute('aria-pressed','false')
-    if(model?.observe)setZoom(1)
+    if(model?.observe){setZoom(1);model.observe.orbit=0}
   }
   $('#obsIn').onclick=()=>setZoom(model.observe.zoom*1.5)
   $('#obsOut').onclick=()=>setZoom(model.observe.zoom/1.5)
+  for(const [id,k] of [['obsL',-1],['obsR',1]])$('#'+id).onclick=()=>{
+    model.observe.orbit=Math.min(1.22,Math.max(-1.22,model.observe.orbit+k*.35))
+  }
   slowBtn.onclick=()=>{slow=!slow;slowBtn.setAttribute('aria-pressed',slow)}
   for(const [id,k] of [['obsPrev',-1],['obsNext',1]])$('#'+id).onclick=()=>{
     const names=model.species(room),at=names.indexOf(followed)

@@ -478,7 +478,7 @@ export function createAqua(mobile){
     매부리바다거북:1.2,카피바라:1.6,훔볼트펭귄:.99,험프헤드레스:1.56,작은발톱수달:1.1,두툽상어:.7,
     붉은꼬리메기:1.45,모토로담수가오리:1.22,전갱이:1.19,해파리:1.74,보름달물해파리:.73}
   // Close-up zoom set from the observation bar (1x frames the whole animal).
-  const observe={zoom:1}
+  const observe={zoom:1,orbit:0}
   function follow(i,name,p){
     if(i===18){
       const [x,y,z,yaw,pitch,fov]=gardenRoom.focus(name)??gardenRoom.view(7.5)
@@ -494,6 +494,12 @@ export function createAqua(mobile){
       p.z=i===21&&innerWidth<innerHeight?7.3:rooms[id][4]/2+(i===9?2.05:1.72)
       p.x=clamp(pt.x,id*100-rooms[id][2]*.4,id*100+rooms[id][2]*.4)
       p.y=i===21?2.24:i===14?clamp(pt.y+.09,views[i][1],4.14):views[i][1]
+    }
+    // Orbit: swing the camera around the animal, up to 70 degrees either way.
+    if(observe.orbit&&i!==3){
+      const d=Math.hypot(pt.x-p.x,pt.z-p.z),a=observe.orbit,half=rooms[id][2]/2-.3
+      p.x=clamp(pt.x+d*Math.sin(a),id*100-half,id*100+half)
+      p.z=pt.z+Math.max(.9,d*Math.cos(a))
     }
     cameraAim(p,pt)
     // FOV is chosen from the approximate span of an adult and viewing distance.
