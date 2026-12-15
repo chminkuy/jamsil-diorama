@@ -118,10 +118,33 @@ export function riverside(T,root,type){
     }
     box(0xb5d988,0,1.259,-1.983,W,2.056,.11)
     box(0xc6ecb3,0,2.29,-2.35,W,.098,.86)
+    const grass=[0x7fa84a,0x95b85a,0x6a9a44,0xa8c064,0x5e8c3e]
     for(let k=0;k<26;k++){
       const x=(k-12.5)*.251
       rock(x,2.46,-2.21,.318,.144+random()*.138,.31)
       if(k%6===1)bush(x,2.53,-2.06,.414)
+    }
+    // Planted ledge behind the koi pool: tufts of grass and leafy shrubs
+    // between the rocks, a row of pebbles, and two small trees whose crowns
+    // frame the painted sky.
+    for(let k=0;k<24;k++){
+      const x=(k-11.5)*.27+.08*random()
+      if(k%2)cluster(leaf,x,2.52,-2.32,.17,.1,.1,4,.12+.04*random(),random,'drift',6)
+      for(let j=0;j<5;j++)blade('ribbon',pick(grass),x+.24*random()-.12,2.36,-2.08-.14*random(),[(random()-.5)*.7,1,.15+.2*random()],[0,0,1],.16+.16*random(),.026,'drift')
+    }
+    for(let k=0;k<60;k++)rock((random()-.5)*6.3,2.36,-2.02+.05*random(),.04+.05*random(),.026,.04,pick(stones))
+    for(const [tx,th,lean] of [[-2.85,1.7,.22],[3.05,1.45,-.28]]){
+      const z=-2.58,top=[tx+lean,2.34+th,z+.04]
+      beam(0x6b5440,[tx,2.34,z],top,.085,'wall','cone')
+      for(let j=0;j<4;j++){const a=j*1.6+random()*.6;beam(0x5f4a38,[tx+.3*cos(a),2.34,z+.12*sin(a)],[tx,2.6,z],.04,'wall','cone')}
+      cluster(leaf,top[0],min(4.25,top[1]+.1),z+.05,.55,.26,.32,16,.19,random,'drift',8)
+      for(let j=0;j<4;j++){
+        const a=j*1.57+.4+random()*.5,h=top[1]-.55+.25*random()
+        const q=[tx+lean*.7+.6*cos(a),min(4.15,h+.3),z+.08+.28*sin(a)]
+        beam(0x6b5440,[tx+lean*.7,h,z],q,.035,'wall','cone')
+        cluster(leaf,q[0],q[1],q[2],.35,.18,.22,8,.17,random,'drift',8)
+      }
+      for(let j=0;j<3;j++)spray(leaf,tx+lean+.4*(j-1),min(4.05,top[1]),z+.2,[.05*(j-1),-1,.08],.5+.3*random(),.12,9,random)
     }
     box(0xd8d298,0,.329,-.77,W,.146,2.82)
     for(let i=0;i<27;i++)rock((i-13)*.259,.33,.632,.28,.135+random()*.097,.178)
@@ -133,15 +156,29 @@ export function riverside(T,root,type){
         box(pick(stones),s*3.865,y*.5,1.27-k*.342,1.21,y,.366)
         rock(s*4.493,y*.72,1.21-k*.342,.384,.452,.464)
         rock(s*3.245,y*.63,.446-k*.281,.279,.46,.291)
+        // Ferns tucked into the joints of the side steps.
+        if(k%3===1)cluster(leaf,s*4.32,y*.72+.33,1.21-k*.342,.2,.1,.15,5,.14,random,'drift',6)
+        if(k%2)for(let j=0;j<4;j++)blade('ribbon',pick(grass),s*(4.1+.3*random()),y*.72+.24,1.21-k*.342+.15*(random()-.5),[s*(random()-.2)*.5,1,.2],[0,0,1],.13+.1*random(),.024,'drift')
       }
       for(let j=0;j<9;j++){
         const h=.24+j*.217
         box(pick([0xabbc7c,0x90ad66,0x809867]),s*3.047,h*.5+.222,.322-j*.261,.37,h,.267)
         rock(s*2.89,h+.142,.322-j*.261,.173,.141,.16,pick([0x809664,0x88a464,0x658745]))
+        // Reeds and broad water leaves along the pool's green terraces.
+        for(let q=0;q<4;q++)blade(q%2?'ribbon':'leaf',pick(grass),s*(2.95+.1*random()),h+.2,.322-j*.261+.18*(random()-.5),[-s*.3*random(),1,.15*(random()-.5)],[0,0,1],.15+.12*random(),q%2?.025:.06,'drift')
       }
       bush(s*4.86,.27,1.28,.48)
     }
-    for(let j=0;j<145;j++)rock((random()-.5)*5.8,.418,-2.1+random()*2.63,.076,.048,.066,pick([0xe3c587,0xede3bf,0xd2a660]))
+    for(let j=0;j<300;j++){
+      const s=.45+.8*random()**1.6
+      rock((random()-.5)*5.8,.405+.012*s,-2.1+random()*2.63,.076*s,.048*s,.066*s,pick([0xe3c587,0xede3bf,0xd2a660,0xc9b28a,0xb79a72]))
+    }
+    for(let i=0;i<44;i++)rock((i-21.5)*.15+.04*random(),.3,.53+.2*random(),.09+.05*random(),.07,.08,pick(stones))
+    // Loose cobbles where the side boulders meet the deck.
+    for(let i=0;i<70;i++){
+      const s=random()<.5?-1:1
+      rock(s*(4.7+1.5*random()),.25,-2.6+5*random(),.06+.09*random(),.05+.04*random(),.07+.08*random(),pick(stones))
+    }
     // Timber feeding shelter and slatted feeder.
     const sx=-5.12
     for(let s of [-1,1])for(let d of [-1,1])log([sx+s*.69,.26,d*.69],[sx+s*.69,1.84,d*.69],.049)
@@ -162,6 +199,13 @@ export function riverside(T,root,type){
         box(0xb27a48,x+.147*s*sin(a),.485,z+.147*s*cos(a),1.25,.093,.101,a)
         box(0xc99552,x+.591*s*cos(a),.485,z-.591*s*sin(a),.087,.102,.297,a)
       }
+      // Fill the planter with soil, grass and a few leafy sprigs.
+      box(0x5a4030,x,.49,z,1.1,.04,.26,a)
+      for(let j=0;j<34;j++){
+        const u=(random()-.5)*1.02,v=(random()-.5)*.2
+        blade('ribbon',pick(grass),x+u*cos(a)+v*sin(a),.5,z-u*sin(a)+v*cos(a),[(random()-.5)*.6,1,(random()-.5)*.6],[0,0,1],.12+.12*random(),.024,'drift')
+      }
+      for(let j=0;j<3;j++){const u=(j-1)*.36;cluster(leaf,x+u*cos(a),.6,z-u*sin(a),.14,.08,.08,4,.11,random,'drift',6)}
     }
   }else{
     box(0x456e6b,0,.12,0,12.8,.24,6.78)
