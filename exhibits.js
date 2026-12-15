@@ -61,6 +61,11 @@ export function habitat(g,b,i,time){
         for(let j=0;j<13;j++)rock(0x567843,x+rnd()-.55,3.19+.07*rnd(),-3.22,.21,.072,.3,.07)
       }
     }else{
+      // Smaller rubble packed between the big blocks of the submerged wall.
+      for(let k=0;k<160;k++){
+        const r=.1+.22*rnd()**1.5
+        rock(k%3?0x56675f:0x3d4a45,14*rnd()-7,(3.2)*rnd()*.9,-1.6+.12*rnd(),r*1.2,r,r*.9,rnd())
+      }
       for(const s of [-1,1])for(let k=0;k<30;k++)rock(0x9e7658,s*(4.56+2.5*rnd()),3.58+1.1*rnd(),-2.69,.57,.79,.68,rnd())
       box(0xa38865,0,3.393,-2.59,14,.068,1.7)
       coastCliff(g,rnd,time)
@@ -126,7 +131,7 @@ export function habitat(g,b,i,time){
 // toward both sides, a dark wet band and weed at the tide line, and salt-bent
 // shrubs and grass on the ledges, swaying with the water clock.
 function coastCliff(g,rnd,time){
-  const k=studio(g,time),{put,blade}=k
+  const k=studio(g,time),{put,blade,beam,spray,cluster}=k
   const sand=[0x8f8170,0x7a6e60,0xa39380,0x6c645a,0x958672,0x837563]
   const shrub=[0x3f5a3a,0x546f3f,0x2f4a34,0x6c7f45],grass=[0x8d9a5a,0xa7a56a,0x6f8550]
   const crest=x=>4.05+.85*Math.min(1,(Math.abs(x)/6.2)**1.6)+.12*sin(x*2.3)
@@ -138,11 +143,8 @@ function coastCliff(g,rnd,time){
         const z=-3.12-c*.035+.06*sin(x*1.4+c)
         put('rock',col,x+w/2,y,z,w*.6,.1+.04*rnd(),.24+.08*rnd(),[0,(rnd()-.5)*.25,(rnd()-.5)*.1])
         if(y+.2>crest(x+w/2)||rnd()<.07){
-          for(let j=0;j<9;j++){
-            const a=rnd()*tau,l=.1+.07*rnd()
-            blade('leaf',shrub[j%4],x+w*rnd(),y+.08+.08*rnd(),z+.1+.1*rnd(),[cos(a),.45+.45*rnd(),sin(a)*.6+.35],[0,1,0],l,l*.4,'drift')
-          }
-          for(let j=0;j<6;j++)blade('ribbon',grass[j%3],x+w*rnd(),y+.08,z+.18,[(rnd()-.5)*.6,1,.25+.3*rnd()],[0,0,1],.18+.1*rnd(),.03,'drift')
+          cluster(shrub,x+w/2,y+.13,z+.16,.13,.07,.09,5,.1+.04*rnd(),rnd,'drift',6)
+          for(let j=0;j<9;j++)blade('ribbon',grass[j%3],x+w*rnd(),y+.08,z+.18,[(rnd()-.5)*.6,1,.25+.3*rnd()],[0,0,1],.18+.1*rnd(),.03,'drift')
         }
       }
       x+=w
@@ -153,6 +155,37 @@ function coastCliff(g,rnd,time){
     put('rock',0x39433f,x,3.36,-1.72,.17+.08*rnd(),.07,.12,[0,rnd()*3,0])
     if(rnd()<.5)for(let j=0;j<3;j++)blade('ribbon',rnd()<.5?0x5d6b2e:0x7a6a2c,x+.04*j,3.35,-1.62,[(rnd()-.5)*.5,.35,1],[0,1,0],.12+.05*rnd(),.025,'drift')
     put('rock',0x4d4a44,x,3.43,-3.02,.2+.1*rnd(),.08,.14,[0,rnd()*3,0])
+  }
+  // Shrubs crowning the cliff top and clinging to the upper courses.
+  for(let x=-6.9;x<6.9;x+=.34+.22*rnd()){
+    const y=crest(x)
+    cluster(shrub,x,y+.12,-3.1,.24,.12,.14,6,.13+.05*rnd(),rnd,'drift',7)
+    if(rnd()<.6)spray(shrub,x+.1,y+.05,-3,[(rnd()-.5)*.5,-1,.35],.3+.25*rnd(),.1,7,rnd)
+  }
+  // Wind-bent coastal trees on the ledge, with hanging foliage.
+  for(const [tx,th,lean] of [[-5.5,.62,.3],[-3.7,.5,-.22],[4.1,.55,.25],[5.6,.7,-.3]]){
+    const z=-2.95+.12*sin(tx),top=[tx+lean,3.43+th,z+.04]
+    beam(0x5a4636,[tx,3.4,z],top,.075,'wall','cone')
+    for(let j=0;j<4;j++){const a=j*1.6+rnd()*.6;beam(0x4f3d30,[tx+.28*cos(a),3.4,z+.12*sin(a)],[tx,3.66,z],.038,'wall','cone')}
+    cluster(shrub,top[0],top[1]+.05,z+.05,.55,.2,.3,18,.15,rnd,'drift',8)
+    for(let j=0;j<4;j++){
+      const a=j*1.57+.4+rnd()*.5,h=top[1]-.45+.25*rnd()
+      const q=[tx+lean*.7+.55*cos(a),h+.15,z+.08+.25*sin(a)]
+      beam(0x5a4636,[tx+lean*.7,h,z],q,.03,'wall','cone')
+      cluster(shrub,q[0],q[1],q[2],.32,.17,.2,8,.15,rnd,'drift',8)
+    }
+    for(let j=0;j<3;j++)spray(shrub,tx+lean+.35*(j-1),top[1]-.05,z+.18,[.05*(j-1),-1,.08],.45+.25*rnd(),.11,9,rnd)
+  }
+  // Tufts and low shrubs along the front of the ledge, and sand-coloured pebbles.
+  for(let x=-6.8;x<6.8;x+=.3+.2*rnd()){
+    if(Math.abs(x)<2.6&&rnd()<.6)continue
+    for(let j=0;j<5;j++)blade('ribbon',grass[j%3],x+.2*rnd(),3.43,-2.35-.5*rnd(),[(rnd()-.5)*.6,1,.2],[0,0,1],.14+.12*rnd(),.026,'drift')
+    if(rnd()<.35)cluster(shrub,x,3.5,-2.55,.15,.08,.1,4,.11,rnd,'drift',6)
+  }
+  const pebble=[0xbfae92,0xa39580,0xd4c7a6,0x8c8070,0x9e8f78]
+  for(let j=0;j<220;j++){
+    const s=.4+.9*rnd()**1.6
+    put('rock',pebble[j%5],6.8*(2*rnd()-1),3.43,-2.9+1.2*rnd(),.045*s,.028*s,.04*s,[0,rnd()*3,0])
   }
   k.finish()
 }
