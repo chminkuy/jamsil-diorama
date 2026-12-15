@@ -99,6 +99,17 @@ export function habitat(g,b,i,time){
     put('cone',0xa8b184,0,1.94,-1.79,.204,.91,.27,[-.17,0,0])
     for(const y of [1.128,1.286])box(stone,0,y,-1.877,.65,.118,.235)
     box(0x415249,0,1.209,-1.801,.55,.056,.2)
+    // Reef boulders with algae, rubble and pebbles on the pavement.
+    for(let k=0;k<26;k++){
+      const x=12*(rnd()-.5),z=-3+5.4*rnd(),r=.1+.32*rnd()**1.6
+      if(Math.abs(x)<1.1&&z<-1.3)continue
+      rock(k%3?0x3f5b50:0x56705f,x,r*.25,z,r*1.4,r*.7,r,rnd()*.3)
+    }
+    for(let k=0;k<160;k++){
+      const r=.03+.1*rnd()**1.8
+      rock([0x6d8577,0x8a9a85,0x4c6559,0xa6a68a][k%4],12.5*(rnd()-.5),.03,-3+5.8*rnd(),r*1.3,r*.65,r,rnd()*.3)
+    }
+    turtleMeadow(g,rnd,time)
   }
   if([11,14,15,2].includes(i))for(let k=0;k<70;k++){
     const large=i===2,w=large?25:14,x=(rnd()-.5)*w,z=rnd()*(large?12:6)-(large?6:3),r=.09+rnd()**2*.62
@@ -136,6 +147,25 @@ export function habitat(g,b,i,time){
     mesh.setMatrixAt(k,o.matrix);mesh.setColorAt(k,color.set(c))
   })
   g.add(mesh)
+}
+
+// Seagrass meadow and algae fronds on the sea turtle pavement, in patches that
+// leave the middle open for the statue and the swimmers.
+function turtleMeadow(g,rnd,time){
+  const k=studio(g,time),{blade,cluster}=k
+  const grass=[0x4f9a5a,0x6bb06a,0x3d8452,0x88c273,0x2f7048]
+  const alga=[0x5f7f3a,0x7a8f3d,0x3f6a45,0x8b7a3c]
+  for(let c=0;c<16;c++){
+    const cx=13*(rnd()-.5),cz=-3+5.3*rnd()
+    if(Math.abs(cx)<1.3&&cz<-1.2)continue
+    const n=14+(rnd()*12|0)
+    for(let j=0;j<n;j++){
+      const a=rnd()*tau,d=.45*rnd()**.7
+      blade('ribbon',grass[j%5],cx+d*cos(a),.03,cz+d*sin(a),[(rnd()-.5)*.5,1,(rnd()-.5)*.5],[0,0,1],.35+.5*rnd(),.034+.02*rnd(),'drift')
+    }
+    if(c%2)cluster(alga,cx,.2,cz,.25,.1,.2,6,.14,rnd,'drift',6)
+  }
+  k.finish()
 }
 
 // Penguin haul-out: tussock grass and salt shrubs between the nest arches,
