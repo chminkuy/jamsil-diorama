@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r49'
-import {capacity,visibleCount,layers} from './schools.js?v=r49'
-import {poolLight,shadows} from './water-light.js?v=r49'
-import {breathing,finishSkin} from './fish-detail.js?v=r49'
-import {modelNames, specimen} from './fish-models.js?v=r49'
-import {createSplash} from './splash.js?v=r49'
+import {schoolDynamics} from './flocking.js?v=r50'
+import {capacity,visibleCount,layers} from './schools.js?v=r50'
+import {poolLight,shadows} from './water-light.js?v=r50'
+import {breathing,finishSkin} from './fish-detail.js?v=r50'
+import {modelNames, specimen} from './fish-models.js?v=r50'
+import {createSplash} from './splash.js?v=r50'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -147,7 +147,7 @@ function fauna(T,scene,mobile,fresh) {
     knifejaw:{h:.276,c:0xe2e9f1,a:0x303844,w:.97,top:.394},
     blackbream:{h:.23,c:0x879fa7,a:0x414557,w:.96,top:.312,fork:true},
     stripey:{h:.302,c:0xffda45,a:0xeeb12e,w:.75,top:.395},
-    mullet:{h:.139,c:0x8daba9,a:0x596c74,w:.87,fork:true},
+    mullet:{h:.118,c:0x8daba9,a:0x596c74,w:.87,fork:true},
     sprat:{like:'sardine',h:.084,c:0x65999c,a:0x89bbca},
     rainwrasse:{h:.165,c:0x3fbead,a:0x46bba2,w:.78,top:.204},
     mudgoby:{h:.106,c:0xb9a070,a:0x987443,w:.85},
@@ -187,6 +187,7 @@ function fauna(T,scene,mobile,fresh) {
     const pointed=['foxface','purpletang','sunburst','pyramid','spinefoot'].includes(kind)
     if(kind==='mudgoby'||kind==='mullet'){
       profile[1]=[.465,.009,.69,.079];profile[2]=[.343,.014,.98,.121]
+      if(kind==='mullet'){profile[1]=[.47,.006,.5,.06];profile[2]=[.35,.012,.86,.1]}
       profile[5]=[-.22,.005,.78,.081]
     }
     if(kind==='rainwrasse'||kind==='stripey')profile[1]=[.43,-.005,.23,.034]
@@ -311,8 +312,8 @@ function fauna(T,scene,mobile,fresh) {
     return b.done();
   }
   function turtle(green=false){
-    const b=sculpture(),plate=green?[0x4b4b2c,0x8a7d4c]:[0x405f43,0x9b7939];
-    b.ball(green?0x7d7550:0xad9e62,0,.044,0,.728,.281,.55,35,16);
+    const b=sculpture(),plate=green?[0x4b4b2c,0x8a7d4c]:[0x4a2a12,0xcf9340];
+    b.ball(green?0x7d7550:0x9c7036,0,.044,0,.728,.281,.55,35,16);
     b.ball(0xe7d39a,0,-.034,0,.715,.168,.537,30,13);
     // Curved shield plates on a golden shell.
     const proj=(a,b)=>[a*.73,.043+.293*sqrt(max(.008,1-a*a-b*b)),b*.55];
@@ -321,15 +322,15 @@ function fauna(T,scene,mobile,fresh) {
       if(cx*cx+cz*cz>.89)continue;
       b.surface(4,6,(u,v)=>proj(cx+.175*u*sin(v*tau),cz+.208*u*cos(v*tau)),(u,v)=>blend(plate[0],plate[1],.21+.36*u+.22*sin(col*3+row)),0,true);
     }
-    b.ball(0x77976b,.722,0,0,.288,.119,.15);
-    b.ball(0x98a876,.93,.062,0,.205,.156,.161);
+    b.ball(green?0x77976b:0x6b4a2c,.722,0,0,.288,.119,.15);
+    b.ball(green?0x98a876:0x86602f,.93,.062,0,.205,.156,.161);
     b.ball(0xe3c38a,1.015,.017,0,.146,.069,.149);
     b.thread([[1.059,.077,0],[1.126,.053,0],[1.163,.018,0],[1.17,-.051,0]],.069,0x8b6335,12,8,0,.825);
     b.eye(1.001,.101,.143,.039,0xd0cf88);
     for(const s of [-1,1]){
       b.patch([[.57,.01,s*.241],[.548,-.077,s*.593],[.284,-.16,s*.968],[.025,-.299,s*1.158]],
-       [[.207,-.013,s*.354],[.243,-.114,s*.652],[.134,-.263,s*.914],[.025,-.299,s*1.158]],(u,v)=>blend(0x38664f,0xd2c992,.22+.14*sin(35*u)+.21*v),14,6,3,.066);
-      b.patch([[-.282,.03,s*.37],[-.673,-.041,s*.593],[-.914,-.179,s*.597]],[[-.625,-.017,s*.117],[-.85,-.154,s*.377],[-.914,-.179,s*.597]],0x669265,8,5,1);
+       [[.207,-.013,s*.354],[.243,-.114,s*.652],[.134,-.263,s*.914],[.025,-.299,s*1.158]],(u,v)=>blend(green?0x4c3722:0x38664f,0xd2c992,.22+.14*sin(35*u)+.21*v),14,6,3,.066);
+      b.patch([[-.282,.03,s*.37],[-.673,-.041,s*.593],[-.914,-.179,s*.597]],[[-.625,-.017,s*.117],[-.85,-.154,s*.377],[-.914,-.179,s*.597]],green?0x669265:0x5a4630,8,5,1);
     }
     return b.done();
   }

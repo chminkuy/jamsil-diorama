@@ -1,4 +1,4 @@
-import {rng} from './indoor-kit.js?v=r49'
+import {rng} from './indoor-kit.js?v=r50'
 // Two gallery visitors. The mannequin coordinate system faces +Z.
 export function visitors(T,g,side,z,seed){
   const random=rng(1761+seed*97),pick=a=>a[Math.floor(random()*a.length)]
