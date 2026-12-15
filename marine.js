@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r50'
-import {capacity,visibleCount,layers} from './schools.js?v=r50'
-import {poolLight,shadows} from './water-light.js?v=r50'
-import {breathing,finishSkin} from './fish-detail.js?v=r50'
-import {modelNames, specimen} from './fish-models.js?v=r50'
-import {createSplash} from './splash.js?v=r50'
+import {schoolDynamics} from './flocking.js?v=r51'
+import {capacity,visibleCount,layers} from './schools.js?v=r51'
+import {poolLight,shadows} from './water-light.js?v=r51'
+import {breathing,finishSkin} from './fish-detail.js?v=r51'
+import {modelNames, specimen} from './fish-models.js?v=r51'
+import {createSplash} from './splash.js?v=r51'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -432,7 +432,7 @@ function fauna(T,scene,mobile,fresh) {
     eel:[.057,.056,0x392e29,0x534232,0xb18754],
     // Further species reuse one of the body plans above (riverLike).
     grouper:[.2,.11,0x55543f,0x958f6f,0x4a4838],
-    mandarin:[.17,.075,0x7e6226,0xd6b057,0xa4863a],
+    mandarin:[.17,.062,0xd4981a,0xf7de6e,0xe8b92c],
     snakehead:[.1,.07,0x383d2c,0x7b7c5d,0x474738],
     mirrorcarp:[.17,.092,0x6a6040,0xc4a566,0xa67c45],
     sweetfish:[.11,.058,0x4d5a4f,0xc8d0c2,0xb1a26e],
@@ -1106,7 +1106,7 @@ function fauna(T,scene,mobile,fresh) {
     batfish:bars([.32,.08],.05,0x2a2b2c,.9,.08),
     scalare:bars([.29,.06,-.17],.025,0x1c1c1c,.85,.15),
     grouper:spots(9,.27,v3(0x2b2a20),.55),
-    mandarin:spots(14,.2,v3(0x2a1c0c),.6),
+    mandarin:spots(14,.2,v3(0x8a5a10),.16),
     snakehead:[...spots(8,.3,v3(0x161812),.7)],
     lungfish:spots(14,.2,v3(0x1d150e),.6),
     metynnis:spots(26,.14,v3(0x3f6a3a),.65),
