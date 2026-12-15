@@ -505,3 +505,19 @@ h1{position:relative;isolation:isolate}
 body:not(.aquatic) #fishSettings{display:none}
 #fishSettings .choice{grid-template-columns:repeat(3,1fr)}
 #fishSettings h3{font-size:1rem;margin:12px 0 6px}
+
+#parkMapToggle[hidden],#parkMap[hidden]{display:none}
+#parkMap{position:absolute;left:var(--pad);bottom:calc(var(--margin) + 62px);width:min(360px,calc(100vw - 2*var(--pad)));padding:10px 12px 12px;border-radius:18px;color:#0f4666;font-size:.78rem;z-index:5}
+#parkMap .pmHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.88rem}
+#parkMap #pmFloor{font-weight:800;color:#008083}
+#parkMap svg{width:100%;height:auto;aspect-ratio:244/80;display:block;background:#eef7fb;border-radius:12px}
+#parkMap .hall{fill:#fff;stroke:#7fa6bb;stroke-width:1.2}
+#parkMap .well{fill:#cfe9f7;stroke:#7fb4d4;stroke-width:.8}
+#parkMap .gate{stroke:#c9a347;stroke-width:2.4}
+#parkMap .tag{font-size:4.4px;text-anchor:middle;fill:#4a6b80}
+#parkMap .spot text{font-size:4.6px;font-weight:800;fill:#fff;text-anchor:middle}
+#parkMap #pmMe path{fill:#e53935;stroke:#fff;stroke-width:1}
+#parkMap .pmLegend{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:3px;line-height:1.35}
+#parkMap .pmLegend li{border-left:3px solid var(--c);padding-left:6px}
+#parkMap a{color:#126a87;font-weight:700}
+@media (max-width:760px){#parkMap{bottom:auto;top:calc(max(14px,env(safe-area-inset-top)) + 84px);left:10px;max-height:calc(100dvh - 190px);overflow:auto}}

@@ -2,11 +2,12 @@
 // one long hall under a glazed barrel vault, galleries on 2F-4F around an open
 // well that looks down to the B3 ice rink, rides along the main street on 1F,
 // the French Revolution coaster and the balloons in the air above the well,
-// the monorail on 3F and the Magic Island passage on the lake side of 2F.
+// the monorail on 3F and the Magic Island passage at the west end of 2F.
+// Ride numbers follow the 2026 Korean guide map.
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r62'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r64'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -19,7 +20,7 @@ const EYE=1.65
 export const stops=[
   ['정문 광장 1F','walk',12],
   ['아이스링크','view',12],
-  ['스페인 해적선','castle',12],
+  ['후룰라이드 · 신밧드','castle',12],
   ['후렌치 레볼루션','wheel',13],
   ['월드모노레일 3F','train',12],
   ['풍선비행 4F','sky',12],
@@ -147,7 +148,7 @@ export function createPark(mobile){
     for(let s=4,k=0;s<c.total-4;s+=9.5,k++){
       c.at(s,at)
       const [x,z,hd]=at,nx=sin(hd),nz=-cos(hd)
-      if(f===1&&abs(x-45)<9&&z>0)continue
+      if(f===1&&abs(x+70)<9&&z<0)continue
       const col=fronts[(k+f*3)%fronts.length]
       b.box(col,x,y+h/2,z,8.6,h,1.1,-hd)
       b.box(0xfff0cf,x+nx*.58,y+1.5,z+nz*.58,6.2,2.4,.08,-hd,'lamp')
@@ -175,24 +176,17 @@ export function createPark(mobile){
     b.box(0xbfe6f0,sx*WELL.x,.55,z+1.5,.04,1.05,3,0,'glass');b.box(0xc9a347,sx*WELL.x,1.1,z+1.5,.08,.08,3)
   }
 
-  // Spanish Pirate Ship at the west end of 1F.
-  const ship={x:-86,y:15}
-  for(const sz of [-1,1])for(const sx of [-1,1])b.beam(0x6f4a2c,[ship.x,ship.y,sz*3.2],[ship.x+sx*6.5,0,sz*4.6],.32)
-  b.beam(0x3d3d44,[ship.x,ship.y,-3.6],[ship.x,ship.y,3.6],.4)
-  b.box(0x8a6b4d,ship.x,.15,0,26,.3,9)
-  const swing=new T.Group();swing.position.set(ship.x,ship.y,0);scene.add(swing)
-  {
-    const s=studio(swing),y=-11
-    for(const sz of [-1,1])for(const sx of [-1,0,1])s.beam(0x4a4a52,[0,0,sz*2.6],[sx*5.2,y+1.2,sz*2.3],.14)
-    s.box(0x6b3a1f,0,y,0,15,2.4,4.2);s.box(0x8b5a2b,0,y+1.3,0,15.4,.3,4.4)
-    for(const sx of [-1,1]){s.box(0x6b3a1f,sx*6.6,y+2,0,2.6,2.2,4.2);s.box(0xd9b25a,sx*7.6,y+1.4,0,.5,3.2,4.3)}
-    for(let k=-5;k<=5;k+=2)s.box(0x3b2416,k,y+1.6,0,.3,.5,3.8)
-    s.rod(0x3b2416,0,y+5,0,.18,7.5);s.box(0xf4ecd8,0,y+5.6,0,.08,4,3.6)
-    s.box(0xd23a2e,0,y+8.5,0,.05,.9,1.4)
-    for(let k=-7;k<=7;k+=.8)for(const sz of [-1,1])s.ball(0xffe7a0,k,y+1.45,sz*2.15,.07,.07,.07,0,'lamp')
-    for(let k=-5;k<=5;k+=1.25)for(const sz of [-1,1])s.ball(0xe2b08f,k,y+2.1,sz*1.2,.14)
-    s.finish()
-  }
+  // Spot 7 at the west end of 1F is closed for renewal in the 2026 guide: a hoarding stands there.
+  b.box(0x5c6470,-L-R+8,3.2,0,.6,6.4,15)
+  for(let k=-6;k<=6;k+=3)b.box(0xe8c766,-L-R+7.6,3.2,k,.2,6.4,.5)
+  b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
+  // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
+  for(let x=-90;x<=-62;x+=4){b.box(0x6f4a2c,x,1.9,29,.5,3.8,.5);b.box(0x6f4a2c,x,1.9,31.4,.5,3.8,.5)}
+  b.box(0x8b5a2b,-76,3.9,30.2,30,.5,3.2);b.box(0x4aa0cf,-76,4.25,30.2,29.6,.3,2.6,0,'glass')
+  b.box(0xc9a347,-76,4.75,28.7,30,.14,.14);b.box(0xc9a347,-76,4.75,31.7,30,.14,.14)
+  b.beam(0x8b5a2b,[-62,4,30.2],[-55,.7,30.2],1.5)
+  b.box(0x4aa0cf,-52,.25,30.2,10,.5,4.5,0,'glass')
+  for(const [x,y] of [[-84,4.8],[-70,4.8],[-58.5,2.5]]){b.box(0x6b3a1f,x,y,30.2,3.2,.9,1.6);b.ball(0xe2b08f,x-.5,y+.8,30.2,.2);b.ball(0xe2b08f,x+.6,y+.8,30.2,.2)}
   // Facades for the rides along the west end.
   function facade(x,z,face,base,roof,trim){
     b.box(base,x,3,z,10,6,5,face);b.box(trim,x,5.9,z,10.4,.4,5.4,face)
@@ -215,8 +209,8 @@ export function createPark(mobile){
     }
     s.finish()
   }
-  // Spinning baskets beside it.
-  const cups=new T.Group();cups.position.set(97,0,14);scene.add(cups)
+  // Spinning baskets (spot 9) on the south side of 1F.
+  const cups=new T.Group();cups.position.set(-48,0,21);scene.add(cups)
   const baskets=[]
   {
     const s=studio(cups);s.rod(0x6aa3c8,0,.2,0,6,.4);s.rod(0xe8e3d8,0,1.4,0,.5,2.6);s.finish()
@@ -227,9 +221,9 @@ export function createPark(mobile){
   }
 
   // Magic Island passage on 2F and the main gate on 1F.
-  b.box(0xeaf7ff,45,FLOOR[1]+2.6,R-.25,9,5.2,.2,0,'lamp')
-  for(const sx of [-1,1])b.box(0xc9a347,45+sx*4.7,FLOOR[1]+2.6,R-.4,.4,5.4,.5)
-  b.box(0xc9a347,45,FLOOR[1]+5.4,R-.4,9.8,.4,.5)
+  b.box(0xeaf7ff,-70,FLOOR[1]+2.6,-R+.25,9,5.2,.2,0,'lamp')
+  for(const sx of [-1,1])b.box(0xc9a347,-70+sx*4.7,FLOOR[1]+2.6,-R+.4,.4,5.4,.5)
+  b.box(0xc9a347,-70,FLOOR[1]+5.4,-R+.4,9.8,.4,.5)
   b.box(0xfff6dd,L+R-.3,2.8,0,.2,5,12,0,'lamp')
 
   // Monorail on 3F: a beam on posts that stand on the 2F gallery.
@@ -343,20 +337,21 @@ export function createPark(mobile){
 
   // Signs, placed where the floor guide puts each ride.
   const signs=[
-    ['스페인 해적선','1F',10,-103.6,10.6,0,PI/2,'#5a2d17'],
-    ['신밧드의 모험','1F',7,-92,4.6,-16.95,0,'#6b3a1f'],
-    ['후룸라이드','1F',7,-92,4.6,16.95,PI,'#2f2a20'],
+    ['리뉴얼 오픈 예정','1F · 7번',9,-L-R+7.2,7.4,0,PI/2,'#4a5260'],
+    ['신밧드의 모험','1F · 6번',7,-92,4.6,-16.95,0,'#6b3a1f'],
+    ['후룰라이드','1F · 8번',7,-92,4.6,16.95,PI,'#2f2a20'],
     ['아이스링크','B3',13,0,-4.6,-16.95,0,'#1c4f7a'],
-    ['회전목마 · 회전바구니','1F',11,92,10.6,-23.9,0,'#7a2740'],
-    ['후렌치 레볼루션','2F',12,74,17.4,-25.9,0,'#8a1f17'],
-    ['월드모노레일','3F',10,-20,11,23.9,PI,'#1f4f9a'],
-    ['정글탐험보트','3F',10,-70,16.6,-R+.2,0,'#2d5a2a'],
-    ['범퍼카','2F',7,30,10.3,-R+.2,0,'#7a3d8a'],
-    ['파라오의 분노','4F',11,20,23.6,-R+.2,0,'#7a5a17'],
-    ['어크로스다크','4F',10,60,23.6,R-.2,PI,'#26264a'],
-    ['풍선비행','4F',8,-40,24.6,-R+.2,0,'#1b6c8a'],
-    ['키디존','1F',8,-30,4.2,-R+.2,0,'#a8467a'],
-    ['매직아일랜드','2F 연결통로',7,45,FLOOR[1]+4.1,R-.5,PI,'#1d5f73'],
+    ['회전목마','1F · 13번',9,81,9.8,-9.2,0,'#7a2740'],
+    ['회전바구니','1F · 9번',8,-48,5.6,25.5,PI,'#2e5f8a'],
+    ['후렌치 레볼루션','2F · 26번',12,74,17.4,-25.9,0,'#8a1f17'],
+    ['월드모노레일','3F · 29번',10,-20,11,23.9,PI,'#1f4f9a'],
+    ['콩X고질라 더 라이드','3F · 28번',11,-70,16.6,-R+.2,0,'#2d5a2a'],
+    ['범퍼카','2F · 27번',7,30,10.3,-R+.2,0,'#7a3d8a'],
+    ['파라오의 분노','4F · 31번',11,20,23.6,-R+.2,0,'#7a5a17'],
+    ['어크로스다크','4F · 32번',10,60,23.6,R-.2,PI,'#26264a'],
+    ['풍선비행','4F · 30번',8,70,24.6,-R+.2,0,'#1b6c8a'],
+    ['키즈토리아','1F · 15번',8,-30,4.2,-R+.2,0,'#a8467a'],
+    ['매직아일랜드','2F 연결통로',7,-70,FLOOR[1]+4.1,-R+.5,0,'#1d5f73'],
     ['롯데월드 어드벤처','정문',14,L+R-.5,9,0,-PI/2,'#7a2740']
   ]
   for(const [title,sub,w,x,y,z,a,bg] of signs)sign(scene,title,sub,w,x,y,z,a,bg)
@@ -364,11 +359,11 @@ export function createPark(mobile){
   const views=[
     [104,EYE,-19,-1.63,.12,74],
     [0,EYE,18.2,0,-.6,70],
-    [-72,EYE,-15,-2.43,.3,74],
+    [-34,EYE,-2,-2.22,.14,74],
     [60,FLOOR[1]+EYE,27.5,.47,.59,74],
     [-20,FLOOR[2]+EYE,-25.8,PI/2+.35,-.12,74],
-    [-40,FLOOR[3]+EYE,29,0,.42,74],
-    [30,FLOOR[1]+EYE,25.5,1.95,.08,72]
+    [70,FLOOR[3]+EYE,29,-.81,.3,74],
+    [-45,FLOOR[1]+EYE,-25.5,-1.2,.08,72]
   ]
   function view(i){return views[i]}
   function active(){}
@@ -387,7 +382,6 @@ export function createPark(mobile){
   let last=0
   function update(i,elapsed,pose,auto){
     const t=performance.now()/1000,dt=last?min(.1,t-last):0;last=t
-    swing.rotation.z=.95*sin(tau*t/6.8)
     carousel.rotation.y=t*.42
     cups.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
     floats.forEach((g,k)=>{parade.at(t*1.2-k*15,at);g.position.set(at[0],0,at[1]);g.rotation.y=-at[2]})

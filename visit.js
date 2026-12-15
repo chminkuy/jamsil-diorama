@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r62'
+import {icon} from './icons.js?v=r64'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
@@ -9,6 +9,7 @@ const stops={
 }
 export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   const memory={},pointers=new Map(),keys=new Set()
+  let parkMap
   const pose={x:0,y:1.65,z:0,pitch:0,yaw:0,fov:70}
   let paused=false,guide,followed,sequence,place='',model,room=0,elapsed=0,auto=false,tap,request=0,step,prev=0,hintUntil=0
   const controls=$('#rooms'),hint=$('#visitHint'),bar=$('.visitBar')
@@ -113,6 +114,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     back.hidden=true;returnPose=null
     document.body.classList.remove('inside','aquatic')
     controls.hidden=bar.hidden=hint.hidden=fade.hidden=true
+    parkMap?.hide()
     place='';pointers.clear();keys.clear();step=tap=null;prev=0
     close();end()
   }
@@ -124,7 +126,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').textContent=({sky:'서울스카이',aqua:'아쿠아리움',park:'롯데월드 어드벤처'})[which]+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r62'):which==='park'?import('./adventure-indoor.js?v=r62'):import('./aquarium.js?v=r62'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r64'):which==='park'?import('./adventure-indoor.js?v=r64'):import('./aquarium.js?v=r64'))
         if(id!==request)return
         if(which!=='sky')stops[which]=mod.stops
         memory[which]=which==='sky'?mod.createSky(scene,tower):which==='park'?mod.createPark(mobile):mod.createAqua(mobile)
@@ -157,6 +159,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       button.onclick=()=>select(i,!i)
       controls.append(button)
     }
+    if(which==='park'){parkMap??=(await import('./park-map.js?v=r64')).createParkMap();if(id!==request)return;parkMap.show()}
     select(first,which==='sky')
   }
   $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua');$('#park').onclick=()=>enter('park')
@@ -338,6 +341,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     }
     if(!walking()&&place==='aqua')model.swim(time,camera,quality,room)
     const status=walking()||paused&&place==='aqua'?null:model.update(room,elapsed,pose,auto,followed)
+    if(place==='park')parkMap?.update(pose)
     if(status)message(status,true)
     else if(elapsed>=hintUntil)hint.hidden=true
     camera.clearViewOffset()
