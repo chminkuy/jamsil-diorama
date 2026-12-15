@@ -60,6 +60,17 @@ export function habitat(g,b,i,time){
         }
         for(let j=0;j<13;j++)rock(0x567843,x+rnd()-.55,3.19+.07*rnd(),-3.22,.21,.072,.3,.07)
       }
+      // Smaller rubble packed between the big blocks of the submerged wall,
+      // and cobbles on the pool floor.
+      for(let k=0;k<150;k++){
+        const r=.1+.22*rnd()**1.5
+        rock(k%3?0x56675f:0x3d4a45,14*rnd()-7,2.2*rnd()*.9,front+.0-.1+.1*rnd(),r*1.2,r,r*.9,rnd())
+      }
+      for(let k=0;k<110;k++){
+        const r=.05+.13*rnd()**1.8
+        rock(k%2?0x6d8077:0x4f6159,12*(rnd()-.5),.03,-.55+3.2*rnd(),r*1.3,r*.6,r,rnd()*.2)
+      }
+      penguinCove(g,rnd,time)
     }else{
       // Smaller rubble packed between the big blocks of the submerged wall.
       for(let k=0;k<160;k++){
@@ -125,6 +136,29 @@ export function habitat(g,b,i,time){
     mesh.setMatrixAt(k,o.matrix);mesh.setColorAt(k,color.set(c))
   })
   g.add(mesh)
+}
+
+// Penguin haul-out: tussock grass and salt shrubs between the nest arches,
+// a shingle of pebbles over the ledge and low shrubs along the back wall.
+function penguinCove(g,rnd,time){
+  const k=studio(g,time),{put,blade,spray,cluster}=k
+  const shrub=[0x4e6b3a,0x5f7d44,0x3d5a32,0x76874a],grass=[0x8d9a5a,0xa7a56a,0x6f8550,0x9aac62]
+  const pebble=[0xcbbfa3,0xa99c86,0xded4b8,0x8f8573,0xb5a58c]
+  for(let j=0;j<420;j++){
+    const s=.4+.9*rnd()**1.6
+    put('rock',pebble[j%5],6.9*(2*rnd()-1),2.37,-3.25+2.2*rnd(),.05*s,.03*s,.045*s,[0,rnd()*3,0])
+  }
+  for(let x=-6.8;x<6.8;x+=.26+.16*rnd()){
+    const z=-3.3+.35*rnd()
+    for(let j=0;j<8;j++)blade('ribbon',grass[j%4],x+.2*rnd(),2.38,z,[(rnd()-.5)*.7,1,.25*rnd()],[0,0,1],.3+.35*rnd(),.034,'drift')
+    cluster(shrub,x,2.75+.25*rnd(),z-.05,.24,.16,.14,8,.15+.04*rnd(),rnd,'drift',7)
+    if(rnd()<.6)spray(shrub,x+.1,2.95,z,[(rnd()-.5)*.5,-1,.3],.3+.3*rnd(),.1,7,rnd)
+  }
+  for(let x=-6.5;x<6.5;x+=.36+.3*rnd()){
+    if(rnd()<.5)continue
+    for(let j=0;j<4;j++)blade('ribbon',grass[j%4],x+.18*rnd(),2.38,-1.35-.25*rnd(),[(rnd()-.5)*.6,1,.2],[0,0,1],.1+.1*rnd(),.025,'drift')
+  }
+  k.finish()
 }
 
 // Sea lion cove behind the haul-out: bedded sandstone courses that rise
