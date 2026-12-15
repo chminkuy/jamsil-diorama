@@ -1,19 +1,19 @@
-import {population} from './schools.js'
-import {visits} from './visit.js'
-import {roads} from './roads.js'
+import {population} from './schools.js?v=r48'
+import {visits} from './visit.js?v=r48'
+import {roads} from './roads.js?v=r48'
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js'
-import {createTower} from './jamsil-landmark.js'
-import {createAdventure} from './jamsil-adventure.js'
-import {createIsland} from './jamsil-magic.js'
-import {createStation} from './jamsil-station.js'
-import {promenade} from './promenade.js'
-import {createTraffic} from './jamsil-traffic.js'
-import {walkers, lights} from './park-life.js'
-import {environment} from './environment.js'
-import {optics} from './optics.js'
-import {weather} from './weather.js'
-import {city} from './city.js'
+import {icon} from './icons.js?v=r48'
+import {createTower} from './jamsil-landmark.js?v=r48'
+import {createAdventure} from './jamsil-adventure.js?v=r48'
+import {createIsland} from './jamsil-magic.js?v=r48'
+import {createStation} from './jamsil-station.js?v=r48'
+import {promenade} from './promenade.js?v=r48'
+import {createTraffic} from './jamsil-traffic.js?v=r48'
+import {walkers, lights} from './park-life.js?v=r48'
+import {environment} from './environment.js?v=r48'
+import {optics} from './optics.js?v=r48'
+import {weather} from './weather.js?v=r48'
+import {city} from './city.js?v=r48'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const {min,max,sin,cos,PI,hypot,atan2}=Math
@@ -57,7 +57,7 @@ let buildingDetails,loadingFacades=false
 function loadNearby(){
   if(loadingFacades||camera.position.y>260)return
   loadingFacades=true
-  import('./jamsil-facades.js').then(({createFacades})=>{
+  import('./jamsil-facades.js?v=r48').then(({createFacades})=>{
     buildingDetails=createFacades(T,scene,map)
     buildingDetails.setNight(town.night.value);buildingDetails.setSeason(season)
     changed=refresh=true
