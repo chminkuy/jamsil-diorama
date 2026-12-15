@@ -1,0 +1,258 @@
+import {studio,rng,tau} from './indoor-kit.js'
+
+// The long narrow rostrum, raised eyes and paired caudal crests share a
+// continuous local coordinate system. Both animals use one instanced mesh.
+function tomistoma(T,uniforms){
+  const pos=[],rgb=[],index=[],legs=[],random=rng(712),c=new T.Color()
+  // Each limb vertex keeps its shoulder and leg number so the shader can swing it.
+  let joint=[0,0,0,0]
+  const {sin,cos,PI,sqrt,max,abs}=Math
+  function rings(n,m,point,color){
+    const base=pos.length/3
+    for(let i=0;i<=n;i++)for(let j=0;j<m;j++){
+      const u=i/n,a=tau*j/m
+      pos.push(...point(u,a));legs.push(...joint)
+      c.set(typeof color==='function'?color(u,a):color)
+      rgb.push(c.r,c.g,c.b)
+      if(!i)continue
+      const k=base+(i-1)*m,l=k+j,r=k+(j+1)%m
+      index.push(l,r,l+m,r,r+m,l+m)
+    }
+  }
+  function oval(x,y,z,w,h,d,col,n=8,m=5,tilt=0){
+    rings(m,n,(u,a)=>{
+      const t=(u-.5)*PI,b=w*sin(t),v=h*cos(a)*cos(t)
+      return [x+b*cos(tilt)-v*sin(tilt),y+v*cos(tilt)+b*sin(tilt),z+d*cos(t)*sin(a)]
+    },col)
+  }
+  function limb(a,b,r,s,col){
+    const p=new T.Vector3(...a),q=new T.Vector3(...b)
+    const dir=q.clone().sub(p).normalize(),lat=new T.Vector3(0,1,0).cross(dir).normalize(),up=dir.clone().cross(lat)
+    rings(6,9,(u,t)=>{
+      const v=(r*(1-u)+s*u)*(.87+.17*sin(u*PI))
+      return p.clone().lerp(q,u).addScaledVector(up,cos(t)*v).addScaledVector(lat,sin(t)*v).toArray()
+    },col)
+  }
+  // x, centre height, vertical radius, half width
+  function loft(profile,shade){
+    rings((profile.length-1)*4,24,(u,a)=>{
+      const k=u*(profile.length-1),i=Math.min(profile.length-2,Math.floor(k)),f=k-i
+      const at=j=>profile[i][j]*(1-f)+profile[i+1][j]*f
+      return [at(0),at(1)+at(2)*cos(a),at(3)*sin(a)]
+    },shade)
+  }
+  const shape=[[-2.15,.004,.004,.003],[-1.88,0,.048,.023],[-1.46,.014,.092,.053],[-1.04,.015,.143,.099],[-.72,.02,.182,.167],[-.48,.028,.204,.221],[-.16,.012,.224,.279],[.16,.018,.222,.265],[.4,.033,.17,.207],[.55,.056,.134,.161],[.74,.056,.125,.177],[.88,.041,.103,.149],[1.03,.013,.052,.081],[1.36,.004,.036,.042],[1.63,.01,.035,.039],[1.71,.021,.045,.052],[1.76,.019,.01,.024]]
+  loft(shape,(u,a)=>cos(a)<-.4?0xc9a777:cos(a)<.08?0x90724b:0x59402d)
+  const dark=0x271e18,amber=0xd6a74e,hide=0x71503a
+  for(let i=0;i<39;i++){
+    const x=-2.055+i*.071,k=shape.findIndex(p=>p[0]>x),a=shape[k-1],b=shape[k]
+    const at=j=>a[j]+(b[j]-a[j])*(x-a[0])/(b[0]-a[0])
+    const w=at(3),h=at(2),r=Math.min(1,w/.105)
+    const n=x< -1.27?1:x<-.77?2:6
+    for(let j=0;j<n;j++){
+      const z=(j-(n-1)/2)*1.72*w/n,y=at(1)+h*sqrt(max(.01,1-(z/w)**2))
+      const ridge=n<=2||j===1||j===4
+      oval(x,y,z,.046,.017*r,w*.94/n,random()<.35?0x614331:0x856341,7,4)
+      if(ridge)oval(x-.009,y+.018*r,z,.039,r*(n<=2?.049:.026),.017*r,0x402e20,6,4,-.56)
+    }
+  }
+  for(const s of [-1,1]){
+    oval(.801,.127,.112*s,.097,.069,.062,hide,14,9)
+    oval(.832,.145,.159*s,.034,.029,.021,dark,16,9)
+    oval(.835,.147,.174*s,.023,.02,.009,amber,14,8)
+    oval(.838,.147,.182*s,.004,.018,.003,0x080706)
+    oval(.846,.155,.184*s,.004,.004,.003,0xffffff)
+    oval(.8,.178,.131*s,.083,.021,.045,0x896340,12,6,-.07)
+    oval(1.701,.057,.025*s,.025,.01,.013,dark)
+    for(let i=0;i<24;i++){
+      const x=.9+i*.035,z=(.04+.09*max(0,1-(x-.9)/.18)+.012*max(0,1-abs(x-1.71)/.065))*s
+      const y=-.006+.003*sin(i*1.8)
+      oval(x,y,z,.026,.004,.006,dark,6,4)
+      if(i>2)limb([x,y+.005,z],[x+.004,y-.009-.006*(i%3),z+s*.002],.005,.0005,0xf5dfac)
+    }
+    for(const front of [true,false]){
+      const x=front?.33:-.48,d=front?1:-1
+      const a=[x,.018,.146*s],b=[x-.105*d,-.062,.345*s],p=[x+.064*d,-.16,.425*s]
+      joint=[...a,(front?1:3)+(s>0?1:0)]
+      limb(a,b,front?.076:.099,.071,hide)
+      oval(...b,.075,.069,.073,hide)
+      limb(b,p,.064,.033,0x89633f)
+      oval(...p,.095,.036,.059,hide)
+      for(let i=-2;i<=2;i++){
+        const tip=[p[0]+d*(.175-.016*abs(i)),-.189,p[2]+i*.047]
+        limb([p[0],-.17,p[2]+i*.021],tip,.019,.008,0x956f45)
+        limb(tip,[tip[0]+.03*d,-.202,tip[2]],.009,.001,dark)
+      }
+      joint=[0,0,0,0]
+    }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setIndex(index);geo.computeVertexNormals()
+  geo.setAttribute('ghLeg',new T.Float32BufferAttribute(legs,4))
+  const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:21,specular:0x42382c})
+  mat.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,uniforms)
+    s.vertexShader=`uniform float ghTime,ghS,ghK,ghY;uniform vec2 ghGait,ghWalk,ghTuck;uniform vec4 ghPath;uniform mat4 ghInv;
+      attribute vec4 ghLeg;varying vec3 skinPt;
+      vec3 ghRoll(vec3 v,float b){float c=cos(b),s=sin(b);return vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);}
+      vec3 ghYaw(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x*c+v.z*s,v.y,-v.x*s+v.z*c);}
+      // A stadium loop: two straights joined by half circles. Returns xz and the unit tangent.
+      vec4 ghAt(float s){
+        float h=ghPath.z,R=ghPath.w,L=2.*h,P=2.*L+6.2831853*R;vec2 c=ghPath.xy;
+        s=mod(s,P);
+        if(s<L)return vec4(c.x-h+s,c.y+R,1.,0.);
+        s-=L;
+        if(s<3.1415927*R){float a=s/R;return vec4(c.x+h+R*sin(a),c.y+R*cos(a),cos(a),-sin(a));}
+        s-=3.1415927*R;
+        if(s<L)return vec4(c.x+h-s,c.y-R,-1.,0.);
+        s-=L;float a=s/R;
+        return vec4(c.x-h-R*sin(a),c.y-R*cos(a),-cos(a),sin(a));
+      }
+`+s.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+      float id=float(gl_InstanceID),t=ghTime+id*3.;
+      float gait=mix(ghGait.x,ghGait.y,id),walk=mix(ghWalk.x,ghWalk.y,id),tuck=mix(ghTuck.x,ghTuck.y,id);
+      vec3 lp=position,nn=objectNormal;float ax=position.x;
+      float raise=.05*walk;
+      if(ghLeg.w>.5){
+        // Sprawling gait in lateral sequence: each foot is planted while the
+        // limb sweeps back, then lifts and swings forward. Swimming folds the
+        // limbs back against the flanks.
+        float leg=ghLeg.w,side=sign(ghLeg.z);
+        float ph=fract(gait+(leg<1.5?.25:leg<2.5?.75:leg<3.5?0.:.5));
+        float sw=ph<.65?1.-2.*ph/.65:-cos(3.1415927*(ph-.65)/.35);
+        float up=ph<.65?0.:sin(3.1415927*(ph-.65)/.35);
+        float yaw=side*(walk*.34*sw-tuck*1.12),roll=-side*(walk*.5*up+tuck*.48);
+        float keep=clamp((position.y+.2)/(ghLeg.y+.2),0.,1.);
+        lp=ghYaw(ghRoll(position-ghLeg.xyz,roll),yaw)+ghLeg.xyz;
+        lp.y+=raise*keep+tuck*.04*(1.-keep);
+        nn=ghYaw(ghRoll(nn,roll),yaw);
+        ax=ghLeg.x;
+      }else lp.y+=raise;
+      skinPt=position;
+      float tail=smoothstep(.5,2.21,-ax);
+      // The resting animal keeps its tail curled; walking bends the spine in a
+      // standing S-wave; swimming sends a wave down the tail.
+      lp.z+=(1.-id)*tail*(.54+.04*sin(t*.37+ax))+walk*.055*sin(6.2832*gait+ax*1.7);
+      lp.z+=id*(.025+.2*tail*tail)*sin(t*1.25+ax*2.3);
+      lp.y+=.009*sin(t*1.42)*(1.-smoothstep(.19,.65,abs(ax)));
+      lp.y+=.018*sin(t*.47)*smoothstep(.53,1.7,ax);
+      if(id>.5){
+        // Follow the head's path so the body bends through each turn.
+        vec4 q=ghAt(ghS+(ax-1.76)*ghK);
+        vec3 tx=vec3(q.z,0.,q.w),nz=vec3(-q.w,0.,q.z);
+        vec3 Q=vec3(q.x,ghY,q.y)+(tx*(lp.x-ax)+vec3(0.,lp.y,0.)+nz*lp.z)*ghK;
+        lp=(ghInv*vec4(Q,1.)).xyz;
+        nn=mat3(ghInv)*(tx*nn.x+vec3(0.,nn.y,0.)+nz*nn.z);
+      }
+      objectNormal=nn;`).replace('#include <begin_vertex>','vec3 transformed=lp;')
+    s.fragmentShader='varying vec3 skinPt;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 p=skinPt;
+      float bars=sin(22.*p.x+1.38*sin(p.y*21.)+sin(19.*p.z));
+      float tile=abs(sin(52.*p.x+sin(30.*p.z)))*abs(cos(57.*(p.y+abs(p.z)*.6)));
+      if(p.x<.74){
+        diffuseColor.rgb*=.71+.38*smoothstep(.02,.28,tile);
+        diffuseColor.rgb*=1.-.65*smoothstep(.05,.42,bars)*(1.-smoothstep(-.85,.42,p.x));
+      }
+    `)
+  }
+  return new T.InstancedMesh(geo,mat,2)
+}
+
+export function gharialPool(T,root){
+  const time={value:0},b=studio(root),{box,put,beam,rod}=b,rand=rng(2101)
+  const {sin,cos,PI}=Math
+  const level=1.18
+  box(0x26342b,0,2.5,-2.72,8,5,.18)
+  box(0x40645f,0,.02,0,8,.06,5.4)
+  for(const s of [-1,1])box(0x263b34,s*4,2.5,0,.16,5,5.4)
+  box(0x24231f,0,4.64,0,8,.17,5.4)
+  for(let i=0;i<170;i++){
+    const x=rand()*8-4,y=rand()*4.7
+    put('rock',i%3?0x725340:0x4f4936,x,y,-2.53,.34+rand()*.91,.18+rand()*.36,.22+rand()*.35,[0,rand()*.32,rand()*.29])
+  }
+  box(0x846346,-.5,.674,-1.42,7,1.34,2.02)
+  for(let i=0;i<60;i++){
+    const x=rand()*7-4
+    put('rock',i%3?0x9a7753:0x84664b,x,1.138,-.56+rand()*.36,.46+rand()*.23,.206,.45,[.04,rand(),.07])
+  }
+  for(let i=0;i<68;i++){
+    put('rock',i%2?0x655848:0x564b3d,rand()*6.8-3.53,.26+.62*rand(),-.32,.29+.37*rand(),.38,.29,[.14,rand(),.09])
+  }
+  for(let i=0;i<95;i++)put('rock',i%2?0x4a5543:0x536860,rand()*7.72-3.86,.08,rand()*2.31,.27,.19,.34,[0,rand(),0])
+  for(let i=0;i<14;i++){
+    const x=rand()*7.6-3.8,z=-2.02+rand()*.42
+    beam(0x473222,[x,1.27,z],[x+.53,4.61,z],.075+rand()*.08)
+    for(let j=0;j<5;j++)beam(0x63432a,[x+.13,2.26,z],[x+rand()-.5,1.33,z+rand()*.6],.055)
+  }
+  for(let i=0;i<620;i++){
+    const x=rand()*8-4,y=4.5-rand()*(1.43+.49*cos(3*x)),z=-2.15+rand()*1.8
+    put('bud',[0x648739,0x40612b,0x32512a,0x87983f][i%4],x,y,z,.125,.37,.087,[rand(),rand(),rand()*2-1])
+  }
+  for(const x of [-2.4,.4,2.76]){
+    rod(0x322822,x,4.19,-.51,.34,.18)
+    rod(0xffdc8b,x,4.084,-.51,.297,.04,'lamp')
+  }
+  for(let i=0;i<3;i++)b.ball(0x423426,-1.35+.43*i,1.337,-.98+.1*i,.76,.016,.236,[0,-.27,0])
+  b.finish()
+  const lamp=new T.PointLight(0xffb85b,9,5,2)
+  lamp.position.set(-1.48,3.32,-.54);root.add(lamp)
+  const water=new T.Mesh(new T.PlaneGeometry(8,5.4).rotateX(-PI/2),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:time},
+    vertexShader:`varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 p;uniform float t;
+    void main(){
+      float w=sin(p.y*56.+t+sin(p.x*7.+t))+cos(p.x*16.+2.*sin(p.y*29.+t*.71)-t);
+      float glint=smoothstep(1.37,2.,w);
+      float gold=exp(-1.24*pow(abs(p.x+1.4+.23*w),2.));
+      vec3 tint=mix(vec3(.016,.115,.146),vec3(.46,.28,.092),gold*.61);
+      gl_FragColor=vec4(tint+glint*(.29+.58*gold),.57+glint*.23);
+      #include <colorspace_fragment>
+    }`
+  }))
+  water.position.y=level;root.add(water)
+  const pane=new T.Mesh(new T.PlaneGeometry(8,level),new T.MeshBasicMaterial({color:0x1c7587,transparent:true,opacity:.43,depthWrite:false}))
+  pane.position.set(0,level*.5,2.69);root.add(pane)
+  const V2=()=>({value:new T.Vector2()})
+  const u={ghTime:time,ghGait:V2(),ghWalk:V2(),ghTuck:V2(),ghS:{value:0},ghK:{value:.91},ghY:{value:1.138},
+    ghPath:{value:new T.Vector4(.3,1.32,2,.8)},ghInv:{value:new T.Matrix4()}}
+  const animals=tomistoma(T,u),rig=new T.Object3D()
+  // Same stadium loop as the shader, for the swimmer's pick box.
+  function at(s){
+    const [cx,cz,h,R]=u.ghPath.value.toArray(),L=2*h,P=2*L+tau*R
+    s=((s%P)+P)%P
+    if(s<L)return [cx-h+s,cz+R,1,0]
+    s-=L
+    if(s<PI*R){const a=s/R;return [cx+h+R*sin(a),cz+R*cos(a),cos(a),-sin(a)]}
+    s-=PI*R
+    if(s<L)return [cx+h-s,cz-R,-1,0]
+    s-=L;const a=s/R
+    return [cx-h-R*sin(a),cz-R*cos(a),-cos(a),sin(a)]
+  }
+  const ease=p=>p*p*(3-2*p),yaw0=-.27,pivot=.49
+  const fixed=[-1.3-pivot*cos(yaw0),-.965+pivot*sin(yaw0)]
+  animals.userData.species='말레이가비알';animals.frustumCulled=false
+  animals.boundingSphere=new T.Sphere(new T.Vector3(),6)
+  root.add(animals)
+  function tick(t){
+    time.value=t
+    // The basking animal shifts its weight every 22 s: it lifts its belly,
+    // takes two strides and pivots about its hips, then settles again.
+    const k=t%44,move=k>=17&&k<22?(k-17)/5:k>=39?(k-39)/5:-1
+    const turn=move<0?(k<17||k>=39?-1:1):(k<22?-1+2*ease(move):1-2*ease(move))
+    u.ghWalk.value.x=move<0?0:sin(PI*move)
+    u.ghGait.value.x=move<0?0:(2*move)%1
+    const yaw=yaw0+.12*turn
+    rig.position.set(fixed[0]+pivot*cos(yaw),1.55,fixed[1]-pivot*sin(yaw));rig.rotation.y=yaw;rig.scale.setScalar(.98)
+    rig.updateMatrix();animals.setMatrixAt(0,rig.matrix)
+    // The swimmer glides round the pool with its legs folded back.
+    const K=u.ghK.value,S=t*.16,y=1.138+.018*sin(t*1.47),[x,z,tx,tz]=at(S-1.76*K)
+    u.ghS.value=S;u.ghY.value=y;u.ghTuck.value.y=1
+    rig.position.set(x,y,z);rig.rotation.y=Math.atan2(-tz,tx);rig.scale.setScalar(K)
+    rig.updateMatrix();animals.setMatrixAt(1,rig.matrix);u.ghInv.value.copy(rig.matrix).invert()
+    animals.instanceMatrix.needsUpdate=true
+  }
+  tick(0);tick.pickables=[animals]
+  return tick
+}

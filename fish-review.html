@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수조 관찰실 · 잠실 타워와 호수</title>
+<link rel="icon" href="./assets/logo.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071e2c;color:#edf9fc;font:16px/1.55 system-ui,sans-serif;word-break:keep-all}
+main{max-width:1000px;padding:clamp(16px,4vw,40px);margin:auto}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+a,small{color:#87e1d4;text-decoration:none;font-size:14px}
+h1{font-size:clamp(25px,5vw,39px);margin:32px 0 4px;letter-spacing:-.05em}
+p{color:#b0ccd6;margin:0 0 22px}
+button,input,select{font:inherit;color:inherit;background:#123748;border:1px solid #396272;padding:9px 14px;border-radius:24px;min-width:0}
+input{width:100%;margin:20px 0 12px}
+button{cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#91ecda;color:#071e2c}
+section{display:grid;grid-template-columns:1fr 1fr;border-radius:20px;overflow:hidden;margin:18px 0;background:#123748;gap:1px}
+figure{margin:0;text-align:center;background:#123748;padding-top:12px}
+figcaption{color:#a2c3ce;font-size:14px}
+figure+figure figcaption{color:#94ffdc}
+canvas{width:100%;height:auto;display:block}
+#list{display:flex;flex-wrap:wrap;gap:7px}
+#list button{font-size:14px;padding:8px 12px}
+footer{margin-top:32px;border-top:1px solid #325161;padding-top:20px;font-size:14px;color:#a2bfcd}
+@media(max-width:620px){section{grid-template-columns:1fr}figure+figure{border-top:1px solid #396272}main{padding:14px}h1{margin-top:14px}p{font-size:14px;margin-bottom:14px}button,select{padding:8px 11px}}
+</style>
+<main>
+<header><a href="./">← 잠실 · 타워와 호수</a><small>아쿠아리움 관찰실</small></header>
+<h1>생물 103종의 변화</h1>
+<p>같은 조명과 각도에서 본 3D 모형입니다. 형태가 잘 보이도록 각 모형을 화면에 맞춰 확대했습니다.</p>
+<nav><button id="prev" aria-label="이전 생물">←</button><select id="species" aria-label="생물 선택"></select><button id="next" aria-label="다음 생물">→</button></nav>
+<section>
+<figure><figcaption>V6 · 수정 전</figcaption><canvas width="460" height="216"></canvas></figure>
+<figure><figcaption>V7 · 수정 후</figcaption><canvas width="460" height="216"></canvas></figure>
+</section>
+<header><span aria-live="polite" id="status"></span><a id="sheet" target="_blank" rel="noopener">비교표 크게 보기 ↗</a></header>
+<input type="search" id="search" placeholder="생물 이름으로 찾기" aria-label="생물 이름 검색">
+<div id="list"></div>
+<footer>처음 10종은 체형과 고유 특징을 집중 조정한 모형입니다. 나머지는 공통 표현이 적용된 정도에 따라 변화가 작거나 없을 수 있습니다. 물빛정원의 새 모형은 디오라마에서 볼 수 있습니다. 수조 배치와 세부 무늬는 관찰용으로 재구성했습니다.
+<br>형태 참고 자료 · <a href="https://www.georgiaaquarium.org/animal/spotted-eagle-ray/">얼룩매가오리</a> · <a href="https://myfwc.com/wildlifehabitats/profiles/freshwater/arapaima/">피라루크</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/38429515/">벨루가</a></footer>
+</main>
+<script type="module">
+const names=[["샌드타이거샤크","피라루크","디스커스","얼룩매가오리","흰동가리","유리메기","빅밸리해마","벨루가","쏠배감펭","블루탱"],["무지개송어","강준치","흑점피라냐","프론토사","체리바브","플래티","서아프리카폐어","로얄광대칼고기","자이언트팡가시우스","대왕곰치"],["룩다운","방가이카디널피시","파자마카디널피시","청줄청소놀래기","나비고기","옐로우탱","정어리","전갱이","카우노즈레이","흑가오리"],["산천어","잉어","시베리아철갑상어","혈앵무","붉은배피라냐","카디널테트라","전기뱀장어","아프리카시클리드","붉은꼬리메기","실버아로와나"],["모토로담수가오리","험프헤드레스","흰점얼룩상어","가시복","블랙파쿠","지브라상어","목탁수구리","자리돔","쥐돔","백기흉상어"],["흑기흉상어","수염상어","부채가오리","범무늬소녀가오리","노랑가오리","자이언트그루퍼","골든트레발리","노랑꼬리전갱이","라운드폼파노","블루마오마오"],["황지느러미쥐돔","빨판상어","벤자리","리본장어","주황흰동가리","클라키클라운","금줄얼게비늘","퍼플고비","스톤피쉬","두툽상어"],["돌기해삼","멍게","키조개","군소","골든푸퍼","보라양쥐돔","여우독가시치","바드스파인풋","토마토흰동가리","룰나비고기"],["피라미드나비고기","엠퍼러엔젤","블루페이스엔젤","부채제비활치","황금쏘가리","가물치","향어","은어","차이니즈알지이터","엔젤피쉬"],["러미노즈테트라","엑스레이테트라","레오폴디가오리","폴립테루스","나일틸라피아","광대칼고기","알비노자이언트구라미","타이거쇼벨노즈","초록점메티니스","실버달러"],["크라운로치","비파","마이다스시클리드"]].flat()
+const el=id=>document.getElementById(id),select=el('species'),list=el('list')
+let current=-1
+function show(i){
+  current=(i+names.length)%names.length
+  select.selectedIndex=current
+  for(const [j,b] of [...list.children].entries())b.setAttribute('aria-pressed',j===current)
+  const img=new Image(),id=current
+  el('status').textContent='불러오는 중…'
+  img.onload=()=>{
+    if(id!==current)return
+    document.querySelectorAll('canvas').forEach((c,j)=>c.getContext('2d').drawImage(img,460*j,46+246*(id%10),460,216,0,0,460,216))
+    el('status').textContent=(id+1)+' / '+names.length+' · '+names[id]
+  }
+  img.onerror=()=>{if(id===current)el('status').textContent='이미지를 불러올 수 없습니다.'}
+  img.src=el('sheet').href='./assets/compare-'+Math.floor(current/10)+'.webp'
+}
+names.forEach((n,i)=>{
+  select.add(new Option(n,i))
+  const b=document.createElement('button')
+  b.textContent=n
+  b.onclick=()=>{show(i);select.scrollIntoView({block:'center'})}
+  list.append(b)
+})
+select.onchange=()=>show(select.selectedIndex)
+el('prev').onclick=()=>show(current-1)
+el('next').onclick=()=>show(current+1)
+el('search').oninput=e=>{
+  const q=e.target.value.trim()
+  for(const b of list.children)b.hidden=!b.textContent.includes(q)
+  const i=names.findIndex(n=>n.includes(q))
+  if(i>=0&&q)show(i)
+}
+show(0)
+</script>
+</html>

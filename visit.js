@@ -1,0 +1,292 @@
+import * as T from './assets/three.module.min.js'
+import {icon} from './icons.js'
+const {clamp,lerp,smoothstep}=T.MathUtils
+const $=s=>document.querySelector(s)
+const stops={
+  sky:[['스카이셔틀','elevator',10],['117층 전망대','view',15],['118층 유리 바닥','sky',13],['120층 테라스','tower',15]],
+  aqua:[]
+}
+export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
+  const memory={},pointers=new Map(),keys=new Set()
+  const pose={x:0,y:1.65,z:0,pitch:0,yaw:0,fov:70}
+  let paused=false,guide,followed,sequence,place='',model,room=0,elapsed=0,auto=false,tap,request=0,step,prev=0,hintUntil=0
+  const controls=$('#rooms'),hint=$('#visitHint'),bar=$('.visitBar')
+  const back=$('#backWalk'),tracking=$('#endFollow')
+  const walking=()=>place==='aqua'&&model.walk.active
+  let returnPose=null
+  function changeTitle(i){
+    room=i;guide.opened(i)
+    $('#visitTitle').textContent=stops.aqua[i][0]
+  }
+  function resumeRoute(){
+    if(!returnPose){select(room===5?16:room===4?18:room);return}
+    const {spot,p}=returnPose
+    stopFollow();setAuto(false);manual();returnPose=null
+    Object.assign(pose,p);model.walk.start(spot,pose,true)
+    changeTitle(spot);back.hidden=true;elapsed=0
+  }
+  back.onclick=resumeRoute
+  function stopFollow(){
+    followed=null;tracking.hidden=true
+  }
+  function follow(label,id=room){
+    if(!label){stopFollow();return}
+    if(walking()){
+      returnPose={spot:room,p:{...pose}}
+      model.walk.stop();changeTitle(id)
+      model.view(id,label)
+    }
+    back.hidden=true;followed=label;tracking.hidden=false;hintUntil=0
+    tracking.textContent=label+'  ·  전체 보기'
+    icon(tracking,'back')
+    model.follow(room,label,pose)
+  }
+  tracking.onclick=()=>returnPose&&sequence.includes(room)?resumeRoute():select(room)
+  const fade=$('#fade'),skip=$('#skip')
+  function message(text,skippable=false){
+    hint.hidden=!text;skip.hidden=!skippable;hint.firstElementChild.textContent=text
+  }
+  function setAuto(value){
+    auto=value
+    const el=$('#tour')
+    el.textContent=auto?'관람 멈춤':'자동 관람';icon(el,auto?'pause':'play')
+    el.setAttribute('aria-pressed',auto)
+  }
+  function select(i,run=false){
+    stopFollow()
+    paused=false;room=i;elapsed=0;hintUntil=run&&(place==='sky'?i===1:i===0||i===7)?4.25:0;step=tap=null
+    pointers.clear();keys.clear()
+    setAuto(run)
+    if(place==='aqua'){
+      model.walk.reset()
+      if(sequence.includes(i)){
+        returnPose=null;back.hidden=true
+        model.walk.start(i,pose)
+      }else{
+        if(walking())returnPose={spot:model.walk.location.spot.id,p:{...pose}}
+        model.walk.stop();back.hidden=false
+      }
+    }
+    const [x,y,z,yaw,pitch,fov]=walking()?[pose.x,pose.y,pose.z,pose.yaw,pose.pitch,pose.fov]:model.view(i)
+    Object.assign(pose,{x,y,z,yaw,pitch,fov})
+    if(place==='aqua'){
+      guide.opened(i)
+      message('')
+    }else{
+      for(const [n,b] of [...controls.children].entries())b.setAttribute('aria-pressed',n===i)
+      const current=controls.children[i]
+      controls.scrollLeft=current.offsetLeft-controls.clientWidth*.5+current.clientWidth*.5
+      message(i===0?'스카이셔틀':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',!i)
+    }
+    $('#visitTitle').textContent=stops[place][i][0]
+    fade.hidden=false
+    fade.getAnimations().forEach(a=>{a.currentTime=0;a.play()})
+  }
+  fade.onanimationend=()=>fade.hidden=true
+  function leave(){
+    request++
+    $('#loading').hidden=true
+    if(!place)return
+    stopFollow();guide?.active(false);model.active(false)
+    back.hidden=true;returnPose=null
+    document.body.classList.remove('inside','aquatic')
+    controls.hidden=bar.hidden=hint.hidden=fade.hidden=true
+    place='';pointers.clear();keys.clear();step=tap=null;prev=0
+    close();end()
+  }
+  async function enter(which,first=0){
+    if(place)leave()
+    const id=++request
+    close()
+    $('#loading').hidden=false
+    $('#loading').textContent=(which==='sky'?'서울스카이':'아쿠아리움')+' 준비 중'
+    try{
+      if(!memory[which]){
+        const mod=await (which==='sky'?import('./seoul-sky.js'):import('./aquarium.js'))
+        if(id!==request)return
+        if(which==='aqua')stops.aqua=mod.stops
+        memory[which]=which==='sky'?mod.createSky(scene,tower):mod.createAqua(mobile)
+      }
+    }catch(e){
+      if(id!==request)return
+      console.error(e);$('#loading').textContent='불러오지 못했습니다. 다시 눌러 주세요.'
+      setTimeout(()=>{if(id===request)$('#loading').hidden=true},3400);return
+    }
+    if(id!==request)return
+    $('#loading').hidden=true
+    start(which);place=which;model=memory[place];model.active(true)
+    document.body.classList.add('inside');document.body.classList.toggle('aquatic',place==='aqua')
+    controls.replaceChildren();controls.hidden=place==='aqua';bar.hidden=false
+    sequence=model.itinerary??[0,1,2,3]
+    if(place==='aqua'){
+      guide??=model.makeGuide(select,()=>{
+        manual();tap=null;close();keys.clear();model.walk.reset()
+      },follow)
+      guide.bind(()=>walking()?model.walk.status():[room,0])
+      model.walk.bind({
+        interrupt(){guide.hide();manual();close();tap=null},
+        ended(){setAuto(false)},leave,
+        booklet(){guide.showSheet(true)}
+      })
+      guide.active(true)
+    }else for(const [i,[name,symbol]] of stops[place].entries()){
+      const button=document.createElement('button')
+      button.dataset.room=i;button.textContent=name;icon(button,symbol)
+      button.onclick=()=>select(i,!i)
+      controls.append(button)
+    }
+    select(first,which==='sky')
+  }
+  $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua')
+  $('#returnCity').onclick=leave
+  skip.onclick=()=>select(1,auto)
+  $('#tour').onclick=()=>{
+    guide?.hide()
+    if(walking()){
+      if(!auto&&model.walk.meters>=model.walk.distance-.01){select(0,true);return}
+      model.walk.reset();keys.clear();setAuto(!auto);return
+    }
+    if(place==='aqua'&&returnPose){resumeRoute();setAuto(true);return}
+    if(auto){setAuto(false);paused=true;return}
+    if(paused){paused=false;setAuto(true);return}
+    if(place==='sky'&&room===0)setAuto(true)
+    else if(place==='aqua'&&(room===4||room===5))select(room===4?18:16,true)
+    else if(room===sequence.at(-1)&&elapsed>stops[place][room][2])select(0,true)
+    else select(room,true)
+  }
+  function manual(){
+    if(place==='sky'&&room===0)return false
+    paused=false
+    if(auto)setAuto(false)
+    if(place==='aqua'){
+      stopFollow();model.free()
+      if(!walking())back.hidden=false
+    }
+    step=null;hintUntil=0;return true
+  }
+  function zoom(scale){
+    if(manual())pose.fov=clamp(pose.fov*scale,place==='aqua'?10:29,88)
+  }
+  function turn(dx,dy){
+    if(!manual())return
+    const k=pose.fov*.000069
+    if(walking())model.walk.turn(-dx*k)
+    else pose.yaw-=dx*k
+    pose.pitch=clamp(pose.pitch+dy*k,-1.54,1.48)
+  }
+  function stride(right,front){
+    if(walking()){model.walk.stride(right,front);return}
+    pose.x+=right*Math.cos(pose.yaw)+front*Math.sin(pose.yaw)
+    pose.z+=right*Math.sin(pose.yaw)-front*Math.cos(pose.yaw)
+    model.limit(room,pose)
+  }
+  function moveTo(p){
+    if(walking()){model.walk.tapGoal({x:p.x/innerWidth*2-1,y:1-2*p.y/innerHeight},camera);return}
+    const ray=new T.Raycaster()
+    ray.setFromCamera({x:p.x/innerWidth*2-1,y:1-2*p.y/innerHeight},camera)
+    const dist=ray.ray.direction.y<-.1?Math.min(8,1.61/-ray.ray.direction.y):2
+    const goal=ray.ray.at(dist,new T.Vector3())
+    model.limit(room,goal)
+    step={t:elapsed,x:pose.x,z:pose.z,target:goal}
+  }
+  const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+  function intercept(el,type,fn){
+    el.addEventListener(type,e=>{
+      if(!place||$('#leaflet').open||$('#modal').open)return
+      e.stopImmediatePropagation();e.preventDefault();fn(e)
+    },{capture:true,passive:false})
+  }
+  intercept(canvas,'pointerdown',e=>{
+    if(place==='aqua'&&guide.hide()){tap=null;return}
+    if(!manual())return
+    canvas.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,time:performance.now(),travel:0})
+    if(pointers.size>1){tap=null;pointers.forEach(p=>p.travel=500)}
+  })
+  intercept(canvas,'pointermove',e=>{
+    const p=pointers.get(e.pointerId);if(!p)return
+    const deltaX=e.clientX-p.x,deltaY=e.clientY-p.y,before=pointers.size===2?pinch():0
+    p.x=e.clientX;p.y=e.clientY;p.travel+=Math.hypot(deltaX,deltaY)
+    if(before)zoom(before/Math.max(2,pinch()))
+    else if(e.buttons===2||e.shiftKey)stride(-deltaX*.014,deltaY*.014)
+    else turn(deltaX,deltaY)
+  })
+  intercept(canvas,'pointerup',e=>{
+    const p=pointers.get(e.pointerId);pointers.delete(e.pointerId)
+    if(!p||p.travel>8||performance.now()-p.time>370)return
+    if(tap&&p.time-tap.time<415&&Math.hypot(p.x-tap.x,p.y-tap.y)<27){moveTo(p);tap=null}
+    else{
+      tap=p
+      if(place==='aqua'){
+        const point=new T.Vector2(p.x/innerWidth*2-1,1-2*p.y/innerHeight)
+        let picked=walking()?model.walk.pick(point,camera):null
+        if(!picked&&walking()&&e.pointerType==='touch'){
+          // A small fingertip margin for swimming animals. Exact hits take priority.
+          for(const [x,y] of [[-8,0],[8,0],[0,7],[0,-7],[-15,0],[15,0]]){
+            picked=model.walk.pick({x:point.x+2*x/innerWidth,y:point.y+2*y/innerHeight},camera)
+            if(picked)break
+          }
+        }
+        if(picked?.host){model.walk.receive();tap=null;return}
+        const name=walking()?picked?.name:model.identify(room,point,camera)
+        if(name)setTimeout(()=>{
+          if(tap===p&&place==='aqua'&&!pointers.size&&!$('#modal').open&&$('#graphics').hidden)guide.info(name,picked?.id??room)
+        },420)
+      }
+    }
+  })
+  for(const evt of ['lostpointercapture','pointercancel'])intercept(canvas,evt,e=>pointers.delete(e.pointerId))
+  intercept(canvas,'wheel',e=>zoom(Math.exp(clamp(e.deltaY*.0014,-.23,.23))))
+  for(const id of ['plus','minus'])intercept($('#'+id),'click',()=>zoom(id==='plus'?.8:1.25))
+  window.addEventListener('keydown',e=>{
+    if(!place||$('#leaflet').open||$('#modal').open||e.target.tagName==='INPUT'&&e.key!=='Escape')return
+    if(e.key==='Escape'&&!$('#graphics').hidden)return
+    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Home','+','-','='].includes(e.key)&&!['KeyW','KeyA','KeyS','KeyD'].includes(e.code))return
+    e.preventDefault();e.stopImmediatePropagation()
+    if(e.key==='Escape'&&guide?.hide())return
+    if(e.key==='Escape'||e.key==='Home'){leave();return}
+    if(e.key==='+'||e.key==='='||e.key==='-'){zoom(e.key==='-'?1.25:.8);return}
+    if(manual())keys.add(e.code)
+  },true)
+  window.addEventListener('keyup',e=>keys.delete(e.code))
+  window.addEventListener('blur',()=>keys.clear())
+  function update(time,quality){
+    const dt=prev?clamp(time-prev,0,.1):0;prev=time
+    if(!paused&&(place!=='sky'||room!==0||auto))elapsed+=dt
+    const list=stops[place],shuttle=place==='sky'&&room===0
+    if(!walking()&&elapsed>list[room][2]&&(shuttle||auto)){
+      const next=sequence[sequence.indexOf(room)+1]
+      if(next===undefined)setAuto(false)
+      else select(next,auto)
+    }
+    const val=key=>+keys.has(key)
+    if(walking()){
+      if([...keys].some(key=>key.startsWith('Arrow')))turn(311*dt*(val('ArrowLeft')-val('ArrowRight')),211*dt*(val('ArrowUp')-val('ArrowDown')))
+      const id=model.walk.update(time,dt,quality,camera,pose,auto,val('KeyD')-val('KeyA'),val('KeyW')-val('KeyS'))
+      if(id!==room)changeTitle(id)
+    }else if(keys.size){
+      turn(250*dt*(val('ArrowLeft')-val('ArrowRight')),250*dt*(val('ArrowUp')-val('ArrowDown')))
+      stride((val('KeyD')-val('KeyA'))*dt*2.5,(val('KeyW')-val('KeyS'))*dt*2.5)
+    }
+    if(step){
+      const k=smoothstep(elapsed-step.t,0,.79)
+      pose.x=lerp(step.x,step.target.x,k);pose.z=lerp(step.z,step.target.z,k)
+      model.limit(room,pose)
+      if(k===1)step=null
+    }
+    if(!walking()&&place==='aqua')model.swim(time,camera,quality,room)
+    const status=walking()||paused&&place==='aqua'?null:model.update(room,elapsed,pose,auto,followed)
+    if(status)message(status,true)
+    else if(elapsed>=hintUntil)hint.hidden=true
+    camera.clearViewOffset()
+    camera.fov=pose.fov+(camera.aspect<.8&&!followed?place==='sky'&&room===0?22:10:0)
+    camera.near=place==='sky'?.18:.046;camera.far=place==='sky'?12000:145
+    camera.position.set(pose.x,pose.y,pose.z);camera.rotation.set(pose.pitch,-pose.yaw,0,'YXZ')
+    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    if(walking()){model.walk.project(camera);guide.progress()}
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(place==='aqua'&&!e.target.closest('#guidePanel,#routeDock,canvas,#leaflet')){tap=null;guide.hide()}
+  })
+  return {enter,leave,update,select,get place(){return place},get room(){return room},get model(){return model}}
+}

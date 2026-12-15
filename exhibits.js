@@ -1,0 +1,133 @@
+import * as T from './assets/three.module.min.js'
+import {rng,tau,sign} from './indoor-kit.js'
+const {sin,cos,PI}=Math
+
+// Dark volcanic rock studded with moss and fans. There is only a single
+// material for all the individual boulders in a gallery.
+export function habitat(g,b,i,time){
+  const {put,ball,box,beam}=b
+  const rnd=rng(i*243+7),color=new T.Color()
+  const coast=i===6||i===10
+  const rocks=[]
+  const rock=(c,x,y,z,w,h,d,tilt=0)=>{
+    rocks.push([x,y,z,w,h,d,tilt,color.set(c).multiplyScalar(.63+.55*rnd()).getHex()])
+  }
+  if(i===2){
+    // Bridge spanning two tapering towers with fish swimming in front.
+    for(const side of [-1,1]){
+      const X=side<0?-4.15:5.15,H=side<0?7:5.4
+      for(let k=0;k<28;k++){
+        const h=k*H/28,r=2.38-1.26*k/28
+        const x=X+.34*sin(h*1.6),z=-5.62+.29*cos(k)
+        rock(0x285768,x,h,z,r,.73,r*.75,rnd()*.32)
+        for(let j=0;j<7;j++){
+          const a=rnd()*PI,t=.18+rnd()*.66
+          rock(j%3?0x236174:0x398878,x+r*cos(a)*.76,h+t*.2,z+r*.64*sin(a),t,t*.84,t*.72,a*.27)
+        }
+      }
+      for(let k=0;k<46;k++){
+        const q=8.2+4*rnd()
+        rock(0x184e68,side*q,.28+rnd()*(q-7)*.58,-5.94+1.7*rnd(),.84+rnd(),1.1,1.3,rnd()*.43)
+      }
+    }
+    for(let j=0;j<=32;j++){
+      const f=j/32,x=(f-.5)*9.5,y=2.59+f*1.34+.42*sin(f*PI),z=-5.42+.37*cos(f*8)
+      rock(0x225362,x,y,z,.91,.49+rnd()*.33,.9,rnd()*.27)
+      for(let k=0;k<9;k++){
+        const r=.06+rnd()*.209
+        rock(k%3?0x2d767b:0x3f937e,x+rnd()*.6-.24,y+.46*sin(k*1.49),z+.73,r*1.23,r,r*1.32,rnd())
+      }
+    }
+  }
+  if(coast){
+    const floor=i===6?2.36:3.42,front=i===6?-1:-1.7
+    box(0x526057,0,floor/2,(-3.5+front)/2,14,floor,3.5+front)
+    for(let k=0;k<100;k++){
+      const x=14*rnd()-7,r=.2+.7*rnd()
+      rock(k%3?0x62736a:0x465651,x,floor*rnd()*.78,front-.13,.86,r,.34+.46*rnd(),rnd())
+      rock(k%2?0xa58b6b:0x796355,x,floor-.19,front+.04,r,.17+.14*rnd(),.19+.13*rnd(),.16*rnd())
+      rock(0x685548,x,floor+.36*rnd(),-3.4,.28+.55*rnd(),.3+.52*rnd(),.42,rnd())
+    }
+    if(i===6){
+      box(0x829453,0,floor-.036,-2.19,14,.094,2.41)
+      for(let k=-3;k<=3;k++){
+        const x=k*1.67+.18
+        rock(0xa09b77,x,2.67,-3.11,.8,.65,.64,.04)
+        ball(0x182729,x,2.53,-2.575,.278,.38,.15)
+        for(let j=0;j<11;j++){
+          const a=PI*j/10
+          rock(j%2?0xc1a780:0x958765,x+.332*cos(a),2.58+.438*sin(a),-2.514,.09,.106,.088,a)
+        }
+        for(let j=0;j<13;j++)rock(0x567843,x+rnd()-.55,3.19+.07*rnd(),-3.22,.21,.072,.3,.07)
+      }
+    }else{
+      for(const s of [-1,1])for(let k=0;k<30;k++)rock(0x9e7658,s*(4.56+2.5*rnd()),3.58+1.1*rnd(),-2.69,.57,.79,.68,rnd())
+      box(0xa38865,0,3.393,-2.59,14,.068,1.7)
+    }
+  }
+  if(i===11){
+    // Carved head and staggered stone pavement in the sea turtle pool.
+    const stone=0x879b7b
+    for(let j=0;j<14;j++)for(let k=0;k<7;k++){
+      box(j%3===k%4?0x245578:0x2a6386,j-6.5,.013+rnd()*.015,k-3,.99,.028,.991)
+    }
+    put('cone',stone,0,1.36,-2.32,.78,2.64,.71,0)
+    box(stone,0,1.64,-2.46,1.15,2.78,.94)
+    rock(stone,0,2.79,-2.5,.694,.44,.58)
+    for(const s of [-1,1]){
+      box(0x3e524c,s*.28,2.14,-1.962,.43,.221,.136)
+      box(stone,s*.23,2.35,-1.832,.68,.195,.36,[0,0,-s*.108])
+      rock(0x879d7e,s*.45,1.58,-2.04,.176,.517,.213,s*.21)
+    }
+    put('cone',0xa8b184,0,1.94,-1.79,.204,.91,.27,[-.17,0,0])
+    for(const y of [1.128,1.286])box(stone,0,y,-1.877,.65,.118,.235)
+    box(0x415249,0,1.209,-1.801,.55,.056,.2)
+  }
+  if([11,14,15,2].includes(i))for(let k=0;k<70;k++){
+    const large=i===2,w=large?25:14,x=(rnd()-.5)*w,z=rnd()*(large?12:6)-(large?6:3),r=.09+rnd()**2*.62
+    if(z> -1.6&&Math.abs(x)<w*.38)continue
+    rock(i===2?0x226677:0x557764,x,.037,z,r*1.25,r*.67,r,rnd()*.15)
+  }
+  if(!rocks.length)return
+  const mat=new T.MeshLambertMaterial()
+  mat.onBeforeCompile=s=>{
+    s.uniforms.rockTime=time
+    s.vertexShader='varying vec3 rockAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n rockAt=(instanceMatrix*vec4(position,1.)).xyz;')
+    s.fragmentShader='varying vec3 rockAt; uniform float rockTime;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 v=rockAt;
+      float crack=sin(v.x*11.+sin(v.z*6.23)+v.y*7.);
+      float fleck=sin(v.z*34.+v.x*39.+sin(v.y*27.+crack*4.))*sin(rockAt.y*46.);
+      float ripple=pow(1.-abs(sin(v.x*3.3+v.y*4.+v.z*2.+sin(rockTime*.6+v.z*4.)+.5*crack)),4.);
+      diffuseColor.rgb*=.82+.07*crack+.21*fleck+.76*ripple;
+    `)
+  }
+  const mesh=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),mat,rocks.length)
+  const o=new T.Object3D()
+  rocks.forEach(([x,y,z,w,h,d,angle,c],k)=>{
+    o.position.set(x,y,z);o.scale.set(w,h,d)
+    o.rotation.set(.19*rnd(),PI*rnd(),angle);o.updateMatrix()
+    mesh.setMatrixAt(k,o.matrix);mesh.setColorAt(k,color.set(c))
+  })
+  g.add(mesh)
+}
+
+export function riverWalk(g,b){
+  const {box,beam}=b
+  for(const side of [-1,1]){
+    box(0xffcf5a,0,.046,5.71+side*1.04,14,.012,.045,0,'lamp')
+    box(0x202e37,0,.178,5.71+side*2,14,.36,.28)
+    for(const y of [.59,.91])box(0x8e8d75,0,y,5.71+side*2,14,.044,.058)
+    for(let x=-7;x<=7;x+=2)box(0xb89b6e,x,.55,5.71+side*2,.05,.78,.049)
+    box(0x605246,side*6.89,2.54,5.88,.58,5.08,4.88)
+    box(0x091a22,side*6.58,1.41,5.71,.072,2.82,2.34)
+  }
+  const arc=a=>[.1+3.26*sin(a),5.6+2.16*cos(a)]
+  for(let x=-6;x<=6;x+=3)for(let k=0;k<30;k++)
+    beam(0x213441,[x,...arc(PI*k/30)],[x,...arc(PI*(k+1)/30)],.048)
+  const mat=new T.MeshBasicMaterial({color:0x308c89,transparent:true,depthWrite:false,opacity:.18,side:T.DoubleSide})
+  const tube=new T.Mesh(new T.CylinderGeometry(1,1,13.8,48,1,true,0,PI).rotateZ(PI/2).scale(1,3.27,2.16),mat)
+  tube.position.set(0,.1,5.6);g.add(tube)
+  box(0x204a4e,0,2.56,8.04,14,5.05,.21)
+  sign(g,'열대우림의 강','TROPICAL RIVER',3.2,0,1.74,7.89,PI)
+}

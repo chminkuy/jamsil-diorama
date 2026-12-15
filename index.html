@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#b4def9">
+<title>잠실 · 타워와 호수</title>
+<meta name="description" content="잠실을 사계절과 시간에 따라 둘러보는 3D 디오라마. 매직아일랜드 기구를 보고 서울스카이에 오르거나, 아쿠아리움의 생물을 가까이서 관찰해 보세요.">
+<link rel="preload" href="./assets/jamsil-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
+<link rel="modulepreload" href="./assets/three.core.min.js">
+<link rel="modulepreload" href="./assets/three.module.min.js">
+<link rel="preload" href="./assets/jamsil.json" as="fetch" crossorigin>
+</head>
+<body>
+<main>
+<canvas id="scene" aria-label="잠실 3D 풍경. 드래그로 회전, 스크롤이나 두 손가락으로 확대·축소, 두 번 누르면 해당 위치로 이동합니다." tabindex="0"></canvas>
+<div id="loading"><span></span>잠실 풍경을 불러오는 중</div>
+<div id="labels" aria-label="지도 위 장소"></div>
+<header>
+ <h1><img src="./assets/logo.svg" alt="">잠실 · 타워와 호수</h1>
+ <div class="actions">
+ <button id="info" class="glass" aria-label="제작 기준" data-icon="info"><span>제작 기준</span></button>
+ <button id="tune" class="glass circle" aria-controls="graphics" aria-expanded="false" aria-label="화면 설정" title="화면 설정" data-icon="tune"></button>
+ <button id="expand" class="glass circle" aria-label="전체 화면" title="전체 화면" data-icon="expand"></button>
+ </div>
+</header>
+<div class="glass destinations" aria-label="실내 탐방">
+ <button data-icon="sky" id="sky" aria-label="서울스카이">서울스카이</button>
+ <button data-icon="fish" id="aqua" aria-label="아쿠아리움">아쿠아리움</button>
+</div>
+<div class="visitBar glass" hidden>
+ <button id="returnCity" data-icon="back">도시로 돌아가기</button>
+ <div id="visitTitle"></div>
+ <button id="tour" data-icon="pause">관람 멈춤</button>
+</div>
+<nav id="rooms" class="glass" hidden aria-label="실내 관람 장소"></nav>
+<div id="routeDock" class="glass" hidden>
+ <button id="prevStop" data-icon="back" aria-label="이전"></button>
+ <button id="floorMap" data-icon="map" aria-controls="guidePanel">층별 지도 <span id="stopNum"></span></button>
+ <button id="fieldBook" data-icon="fish" aria-controls="guidePanel">생물 도감</button>
+ <button id="nextStop" data-icon="back" aria-label="다음"></button>
+</div>
+<section id="guidePanel" class="glass flyout" aria-label="아쿠아리움 안내" hidden></section>
+<button id="getGuide" hidden data-icon="map">안내도 받기</button>
+<div id="walkingUI">
+ <div id="joystick" role="group" aria-label="이동 조이스틱. 위로 밀면 전진, 아래로 밀면 후진합니다.">
+   <i></i><i></i><i></i><i></i><b></b>
+ </div>
+ <button id="walkMap" class="glass" aria-label="현재 위치와 층별 지도"></button>
+ <button id="steer" aria-pressed="true">길 따라 걷기</button>
+ <button id="lookAhead" class="circle glass" data-icon="aim" aria-label="진행 방향 보기" title="진행 방향 보기"></button>
+ <button id="walkLabel" aria-label="진행 방향으로 시선 돌리기"></button>
+</div>
+<button id="backWalk" hidden data-icon="walk">걷기 계속</button>
+<button id="endFollow" hidden></button>
+<div id="visitHint" hidden><span></span><button id="skip">건너뛰기</button></div>
+<div id="fade" hidden></div>
+<div id="rideBar" class="glass" hidden><button id="stopDrive" data-icon="pause">드라이브 멈춤</button></div>
+<nav class="glass" aria-label="시점 선택">
+ <button data-icon="panorama" data-view="0" aria-pressed="true">전경</button>
+ <button data-icon="tower" data-view="1" aria-pressed="false">타워 꼭대기</button>
+ <button data-icon="trees" data-view="2" aria-pressed="false">동호 산책로</button>
+ <button data-icon="castle" data-view="3" aria-pressed="false">매직아일랜드</button>
+ <button data-icon="train" data-view="4" aria-pressed="false">잠실역 사거리</button>
+ <button id="more" aria-controls="views" aria-expanded="false" aria-label="시점 더보기" data-icon="more"><span>시점 더보기</span></button>
+ <div class="rule"></div>
+ <button data-icon="walk" id="walk" aria-pressed="false"><span>호수 산책</span></button>
+</nav>
+<section class="flyout glass" aria-label="시점 더보기" hidden id="views">
+ <div class="flyhead"><h2>시점 더보기</h2><button data-close aria-label="닫기" data-icon="close"></button></div>
+ <div class="places">
+  <button data-view="5" data-icon="spring">벚꽃 산책길</button>
+  <button data-view="6" data-icon="castle">매직캐슬 앞</button>
+  <button data-view="7" data-icon="wheel">놀이기구 관람</button>
+  <button data-view="8" data-icon="bench">호숫가 벤치</button>
+  <button data-view="9" data-icon="tower" aria-label="롯데월드타워 입구">타워 입구</button>
+  <button data-view="10" data-icon="moon">잠실 야경</button>
+ </div>
+ <button data-icon="car" id="drive">잠실 드라이브</button>
+ <h3>놀이기구 가까이 보기</h3>
+ <div class="places" id="rideList"></div>
+</section>
+<section class="flyout glass" hidden id="graphics" aria-label="화면 설정">
+ <div class="flyhead"><h2>화면 설정</h2><button data-close aria-label="닫기" data-icon="close"></button></div>
+ <h3>그래픽 품질</h3>
+ <div class="choice" role="group" aria-label="그래픽 품질">
+ <button data-quality="-1" aria-pressed="false">자동</button><button data-quality="1" aria-pressed="false">보통</button><button data-quality="0" aria-pressed="false">가벼움</button><button data-quality="2" aria-pressed="false">최고</button><button data-quality="3" aria-pressed="true">울트라</button>
+ </div>
+ <p id="qualityNote"></p>
+ <div id="fishSettings">
+ <h3>물고기 무리 크기</h3>
+ <div class="choice" role="group" aria-label="물고기 무리 크기">
+ <button data-school="0" aria-pressed="false">적게</button><button data-school="1" aria-pressed="false">보통</button><button data-school="2" aria-pressed="true">풍성하게</button>
+ </div>
+ <p>정어리와 테트라처럼 무리 짓는 물고기 수를 조절합니다. 기기와 화질에 따라 표시 수가 달라집니다.</p>
+ </div>
+ <div class="switchrow"><label for="tilt">틸트 시프트</label><button role="switch" aria-label="틸트 시프트" id="tilt" aria-checked="false"></button></div>
+ <p>멀리서 볼 때 화면 위아래를 살짝 흐리게 해 미니어처의 깊이감을 살립니다.</p>
+ <div class="switchrow"><label for="weather">꽃잎 · 낙엽 · 눈</label><button role="switch" aria-label="꽃잎 · 낙엽 · 눈" id="weather" aria-checked="true"></button></div>
+</section>
+<aside aria-label="지도 조작">
+ <button id="north" class="glass circle" title="북쪽으로 회전" aria-label="북쪽으로 회전">
+ <svg viewBox="0 0 56 56" id="compass" fill="none"><path d="M24.6 11V4.7L30.3 11V4.7" stroke="#172b41" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(0,3)"><path fill="#ef5459" d="M28 11L35 28L28 26L21 28Z"/><path fill="#a6b3c3" d="M28 45L35 28L28 26L21 28Z"/><path fill="#152236" opacity=".16" d="M28 11V45L35 28Z"/></g></svg>
+ </button>
+ <div class="zoom glass">
+ <button id="plus" data-icon="plus" aria-label="확대" title="확대"></button>
+ <button id="minus" data-icon="minus" aria-label="축소" title="축소"></button>
+ </div>
+ <button id="pins" class="glass circle" data-icon="pin" aria-pressed="true" aria-label="장소 이름 표시" title="장소 이름 표시"></button>
+</aside>
+<section id="setting" class="glass" aria-label="계절과 시간">
+ <div id="season" role="group" aria-label="계절">
+ <button aria-pressed="true" data-icon="spring">봄</button>
+ <button aria-pressed="false" data-icon="summer">여름</button>
+ <button aria-pressed="false" data-icon="fall">가을</button>
+ <button aria-pressed="false" data-icon="winter">겨울</button>
+ </div>
+ <div class="rule"></div>
+ <div id="timebar">
+ <button id="play" class="circle" aria-label="타임랩스 재생" title="타임랩스 재생" data-icon="play" aria-pressed="false"></button>
+ <div class="clock" data-icon="sun"><output for="hour">14:00</output></div>
+ <div class="slider">
+ <input type="range" min="0" max="1440" step="1" value="840" id="hour" aria-label="하루 중 시각">
+ <div class="ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+ </div>
+ </div>
+</section>
+<div class="scale"><span id="metric"></span><i></i></div>
+<div class="foot"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a><button class="glass circle" id="help" data-icon="question" aria-label="조작 방법" title="조작 방법"></button></div>
+</main>
+<dialog id="leaflet" aria-labelledby="leafTitle">
+ <div class="sheetBar"><div><small>롯데월드 아쿠아리움</small><h2 id="leafTitle">공식 관람동선안내</h2></div><button class="circle" id="foldMap" aria-label="안내도 닫기" data-icon="close"></button></div>
+ <div id="paperView"><img draggable="false" alt="롯데월드 아쿠아리움의 공식 관람동선안내와 지하 1층, 지하 2층 지도"></div>
+ <div class="paperControls"><button id="paperMinus" aria-label="지도 축소" data-icon="minus"></button><button id="paperFit">맞춤</button><button id="paperPlus" aria-label="지도 확대" data-icon="plus"></button><a href="https://aquarium.lotteworld.com/api/common/download-view-file/download?atchFileId=197a64fb6b78" target="_blank" rel="noopener">공식 PDF</a></div>
+ <div class="sheetFoot"><button id="openPlan" data-icon="map">내 위치 보기</button><button id="walkOn">걷기 시작</button></div>
+</dialog>
+<dialog id="modal">
+<div class="dialogHead"><h2></h2><button aria-label="닫기" data-icon="close" class="circle"></button></div>
+<article id="sources">
+<p>롯데월드타워를 중심으로 약 2 km × 2 km의 잠실을 미니어처로 만들었습니다.</p>
+<h3>위치와 규모</h3>
+<p><a href="https://www.openstreetmap.org/#map=16/37.5101/127.1026" target="_blank" rel="noopener">OpenStreetMap</a>의 호안선, 송파나루길, 도로와 건물 윤곽을 미터 단위로 변환했습니다. 동호와 서호의 배치와 약 2.5 km의 산책로는 <a href="https://www.songpa.go.kr/culture/detailInfo.do?key=3822&amp;rcpp=6&amp;resrceCd=TR0147-1000053&amp;sc1=TR0147" target="_blank" rel="noopener">송파구 문화관광</a> 자료를 참고했습니다.</p>
+<h3>주요 건축물</h3>
+<p><a href="https://www.lottecon.co.kr/Medias/tower_intro_stability" target="_blank" rel="noopener">롯데건설</a>과 설계사 <a href="https://www.kpf.com/project/lotte-world-tower" target="_blank" rel="noopener">KPF</a>의 자료를 바탕으로 555 m, 지상 123층인 타워의 곡면과 꼭대기를 표현했습니다. 매직아일랜드는 <a href="https://adventure.lotteworld.com/cmm/download.do?subPath=2023_Guidemap_eng.pdf" target="_blank" rel="noopener">롯데월드 안내도</a>, <a href="https://www.mcst.go.kr/english/policy/kocis/newsView.jsp?pSeq=175" target="_blank" rel="noopener">문화체육관광부의 기구 소개</a>, 공개 <a href="https://www.ajupress.com/view/20250320094839041" target="_blank" rel="noopener">사진</a>과 <a href="https://www.youtube.com/watch?v=s8Z236yP1mk" target="_blank" rel="noopener">탑승 영상</a>을 참고했습니다.</p>
+<h3>서울스카이</h3>
+<p><a href="https://app.lottehotel.com/world-hotel/ko/activities/seoul-sky-perfect-guide" target="_blank" rel="noopener">롯데호텔 전망대 가이드</a>와 <a href="https://seoulsky.lotteworld.com/upload/upFile/seoulsky_product_catalogue.pdf" target="_blank" rel="noopener">서울스카이 안내서</a>를 바탕으로 주요 관람층을 구성했습니다. 117층 전망대, 118층 유리 바닥과 120층 테라스에서 모형의 잠실을 내려다볼 수 있습니다.</p>
+<h3>롯데월드 아쿠아리움</h3>
+<p><a href="https://aquarium.lotteworld.com/facilities/floor-info/list" target="_blank" rel="noopener">공식 층별 안내</a>와 <a href="https://aquarium.lotteworld.com/usage-guide/service/guide-map" target="_blank" rel="noopener">관람 안내도</a>에서 구역의 순서와 상대 위치를 확인했습니다. 입구에서 받는 지도는 롯데월드 아쿠아리움의 <a href="https://aquarium.lotteworld.com/api/common/download-view-file/download?atchFileId=197a64fb6b78" target="_blank" rel="noopener">국문 관람동선안내 PDF</a>를 그대로 펼쳐 보여 줍니다. <a href="https://aquarium.lotteworld.com/enjoy/display-creature/list" target="_blank" rel="noopener">전시 생물 소개</a>, <a href="https://www.koreatodo.com/lotte-world-aquarium" target="_blank" rel="noopener">KoreaToDo 관람 사진</a>과 <a href="https://lotteworldrecruit.tistory.com/233" target="_blank" rel="noopener">롯데월드 현장 사진</a>을 참고했습니다.</p>
+<p>공식 안내도의 큰 동선 그림과 하단 평면도에서 플레이오션과 산호초 가든의 순서가 다릅니다. 걷기 코스는 큰 그림의 순서대로 플레이오션을 먼저 지납니다. 작은 지도는 모형 속 위치를 표시하며 번호는 이 코스의 21개 관람 지점을 뜻합니다. 복도의 길이와 굽이, 안내대와 계단은 모형에 맞춰 구성했습니다.</p>
+<p>지하 2층은 <a href="https://sports.donga.com/life/article/all/20260818/134494910/1" target="_blank" rel="noopener">2026년 7월 개장한 물빛정원</a>을 반영했습니다. 벨루가존은 디 오션 상부를 지나 만날 수 있고 옛 해파리 갤러리는 지하 2층 지도에서 별도로 볼 수 있습니다. 전시 여부와 개체 수는 실시간으로 갱신되지 않습니다.</p>
+<p>라이프존의 말레이가비알 악어 수조는 <a href="https://www.yna.co.kr/view/AKR20181128102500030" target="_blank" rel="noopener">2018년 전시 공개 보도</a>와 <a href="https://jungseokworld.tistory.com/8507596" target="_blank" rel="noopener">2024년 방문 사진</a>을 참고했습니다. 두 마리의 자세와 수조 크기, 지도상 위치는 모형에 맞춰 추정했습니다. 현재 전시 여부와 개체 수는 달라질 수 있습니다.</p>
+<p>플레이오션의 참돔, 돌돔, 감성돔, 범돔, 숭어, 샛줄멸, 용치놀래기, 문절망둑은 관찰을 위해 추가한 연안 어류입니다. 실제 전시 여부는 확인되지 않았습니다. 몸의 무늬와 색은 국립해양생물자원관의 <a href="https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000012524" target="_blank" rel="noopener">참돔</a>과 <a href="https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000016919" target="_blank" rel="noopener">샛줄멸</a>, 부산 수산자원연구소의 <a href="https://www.busan.go.kr/fisheries/frfishpoint12" target="_blank" rel="noopener">범돔</a> 자료 등을 참고했습니다.</p>
+<p>수조 바닥의 모래결과 자갈, 빛과 그림자는 관찰을 위해 재구성했습니다. 어종별 무리 크기와 수심별 배치는 연출용 추정치이며 실제 사육 개체 수와 다를 수 있습니다.</p>
+<p><a href="./fish-review.html" target="_blank" rel="noopener">수조 관찰실에서 생물 103종의 수정 전후 비교하기 ↗</a></p>
+<p><a href="./assets/fish-59.png" target="_blank" rel="noopener">어류 59종의 3D 모형 비교표</a>에서 몸의 윤곽과 지느러미, 무늬를 비교할 수 있습니다. 모형마다 크기를 조절했습니다. <a href="https://aqua.org/explore/animals/banggai-cardinalfish" target="_blank" rel="noopener">방가이카디널피시</a>와 <a href="https://txmarspecies.tamug.edu/fishdetails.cfm?scinameID=Selene+vomer" target="_blank" rel="noopener">룩다운</a> 등은 생김새 자료와 관람 기록을 참고해 재구성했습니다. 일부 종은 과거 관람 기록을 바탕으로 배치했습니다. <a href="https://www.georgiaaquarium.org/animal/bowmouth-guitarfish/" target="_blank" rel="noopener">목탁수구리</a>, <a href="https://www.aquariumofpacific.org/onlinelearningcenter/species/zebra_shark/" target="_blank" rel="noopener">지브라상어</a>, <a href="https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/whitespotted-bambooshark/" target="_blank" rel="noopener">흰점얼룩상어</a> 등의 특징은 해외 수족관과 박물관의 자료도 참고했습니다.</p>
+<h3>추정한 부분</h3>
+<p>높이가 없는 건물은 층수나 용도, 면적으로 추정했습니다. 지도에 건물이 빠진 일부 블록은 주변을 참고해 채웠습니다. 외벽과 간판, 동 번호, 조경과 원경은 모형에 맞게 재구성했습니다. 아트란티스 실내 구간은 축약했고, 다리의 높이와 놀이기구 선로, 운행 주기, 탑승 동선, 신호와 교통량, 햇빛과 날씨는 감상을 위해 조정했습니다. 보도와 차선, 도로 시설은 도로 폭과 방향에 맞춰 그렸습니다. 실내는 주요 관람 지점을 이어 구성했습니다. 복도와 터널, 층간 이동은 줄였습니다. 일부 수조는 합쳤고, 작은 생물은 특징이 잘 보이도록 크게 만들었습니다. 생물의 움직임과 조명은 연출했습니다.</p>
+<p class="credit">지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 기여자</a> · <a href="./assets/jamsil.json" download>가공 데이터</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a></p>
+</article>
+<article id="instructions">
+<h3>이동과 회전</h3>
+<p>화면을 드래그해 시야를 돌려 보세요. 원하는 지점을 두 번 누르면 그곳으로 다가갑니다. 오른쪽 버튼으로 드래그하거나 두 손가락을 함께 움직이면 옆으로 이동합니다.</p>
+<h3>확대와 축소</h3>
+<p>휠을 굴리거나 두 손가락을 벌리고 오므리세요. 나침반을 누르면 북쪽을 바라봅니다.</p>
+<h3>가까이 둘러보기</h3>
+<p>‘시점 더보기’에서 벚꽃 산책길이나 매직캐슬 앞을 골라 보세요. 매직아일랜드에서는 기구나 이름을 눌러 운행 모습을 볼 수 있습니다. ‘화면 설정’에서 그래픽 품질과 틸트 시프트를 바꿀 수 있습니다.</p>
+<h3>서울스카이와 실내 조작</h3>
+<p>서울스카이에서는 스카이셔틀로 올라간 뒤 층을 선택하세요. 실내에서는 드래그로 시선을 돌리고, 바닥을 두 번 누르거나 W, A, S, D로 움직입니다. ‘도시로 돌아가기’ 또는 Esc를 누르면 밖으로 나옵니다.</p>
+<h3>아쿠아리움 걷기</h3>
+<p>입구의 안내원이나 ‘안내도 받기’를 누르세요. 두 손가락이나 휠로 지도를 확대하고 끌어서 살펴볼 수 있습니다. 안내도를 접으면 오른쪽 위 작은 지도에 현재 위치가 표시됩니다.</p>
+<p>왼쪽 조이스틱을 위로 밀면 길을 따라 걷고 아래로 당기면 후진합니다. 걷는 동안 다른 손으로 화면을 드래그해 주변을 둘러보세요. ‘길 따라 걷기’를 눌러 ‘자유 걷기’로 바꾸면 바라보는 쪽으로 전진합니다. 오른쪽 조준점 버튼으로 진행 방향을 다시 봅니다.</p>
+<p>수조 속 생물이나 ‘생물 도감’을 눌러 특징을 읽고 ‘가까이 보기’를 눌러 따라갑니다. ‘전체 보기’로 걷던 위치에 돌아옵니다. ‘층별 지도’에서 지점을 누르면 바로 이동합니다. ‘자동 관람’은 직접 움직이면 멈춥니다.</p>
+<h3>산책과 시간</h3>
+<p>‘호수 산책’을 누르면 송파나루길을 따라 움직입니다. ‘시점 더보기’에서 ‘잠실 드라이브’를 누르면 도로를 따라갑니다. 지도를 직접 조작하면 멈춥니다. 계절을 선택하고 재생 버튼을 눌러 하루를 감상해 보세요.</p>
+<p class="credit">키보드로는 방향키로 회전하고 +와 −로 확대·축소합니다. Home 키를 누르면 전경으로 돌아옵니다.</p>
+</article>
+</dialog>
+<script type="module" src="./main.js"></script>
+</body></html>

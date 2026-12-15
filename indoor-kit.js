@@ -1,0 +1,166 @@
+import * as T from './assets/three.module.min.js'
+export const tau=2*Math.PI
+export function rng(seed){
+  return ()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+}
+// Thin blades for flowers and planted tanks. Each runs from its base at the
+// origin along +y, one unit long and one unit wide, and faces +z. Vertex
+// colors shade it from a dim base to a bright tip, so a single instance
+// color reads as a lit, translucent petal or a leaf with a pale midrib.
+function blades(){
+  function shape(cols,rows,f){
+    const g=new T.PlaneGeometry(1,1,cols,rows),p=g.attributes.position,colors=[]
+    for(let i=0;i<p.count;i++){
+      const [x,y,z,k]=f(2*p.getX(i),p.getY(i)+.5)
+      p.setXYZ(i,x,y,z);colors.push(k,k,k)
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.computeVertexNormals()
+    return g
+  }
+  const {sin,min,sqrt,abs,PI}=Math
+  return {
+    // Obovate and papery: rounded tip, edges curled toward the face.
+    petal:shape(2,4,(u,v)=>{
+      const w=.5*sin(min(v,.62)/.62*PI/2)**.8*(v>.62?sqrt(1-.8*((v-.62)/.38)**2):1)
+      return [u*w,v*(1-.16*u*u*v**3),.42*u*u*w*(.35+.65*v)-.1*v*v,.5+.72*v**.8+.12*abs(u)]
+    }),
+    // Lanceolate, folded along the midrib, the tip drooping a little.
+    leaf:shape(2,5,(u,v)=>{
+      const w=.5*sin(PI*v)**.75*(1-.3*v)
+      return [u*w,v,.3*abs(u)*w-.14*v*v,u?.72+.24*v:1.22]
+    }),
+    // A long strap of grass that sways along its whole length.
+    ribbon:shape(1,12,(u,v)=>[u*.5*(1-v**4),v,.05*sin(v*7),.55+.6*v])
+  }
+}
+let thin
+// Fixed decoration is instanced by shape and material in each room.
+// Pass a {value} clock to let 'sway' blades move with the water.
+export function studio(root,clock){
+  const object=new T.Object3D(),batches=new Map()
+  thin??=blades()
+  const geo={twig:new T.CylinderGeometry(.75,1,1,6,1,true),bud:new T.IcosahedronGeometry(1,0),box:new T.BoxGeometry(),round:new T.SphereGeometry(1,14,10),rod:new T.CylinderGeometry(1,1,1,14),rock:new T.DodecahedronGeometry(1,0),cone:new T.CylinderGeometry(.35,1,1,9),...thin}
+  const wall=new T.MeshLambertMaterial(),lamp=new T.MeshBasicMaterial()
+  const glass=new T.MeshBasicMaterial({transparent:true,opacity:.099,depthWrite:false})
+  const petal=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+  const shade=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  const sway=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+  if(clock)sway.onBeforeCompile=s=>{
+    s.uniforms.t=clock
+    s.vertexShader='uniform float t;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      float ph=0.;
+      #ifdef USE_INSTANCING
+      ph=instanceMatrix[3].x*3.1+instanceMatrix[3].z*2.3;
+      #endif
+      float bend=position.y*position.y;
+      transformed.x+=.16*bend*sin(t*1.07+ph+position.y*2.4);
+      transformed.z+=.09*bend*sin(t*.83+ph*1.37);`)
+  }
+  const materials={wall,lamp,glass,petal,shade,sway}
+  const up=new T.Vector3(0,1,0),d=new T.Vector3()
+  const ay=new T.Vector3(),az=new T.Vector3(),ax=new T.Vector3(),basis=new T.Matrix4(),turn=new T.Quaternion()
+  // Place a petal, leaf or ribbon whose length runs along dir and whose face looks toward face.
+  function blade(kind,col,x,y,z,dir,face,len,wid,mat='petal'){
+    ay.set(...dir).normalize()
+    az.set(...face)
+    az.addScaledVector(ay,-ay.dot(az))
+    if(az.lengthSq()<1e-8){
+      az.set(Math.abs(ay.x)<.9?1:0,Math.abs(ay.x)<.9?0:1,0)
+      az.addScaledVector(ay,-ay.dot(az))
+    }
+    az.normalize()
+    ax.crossVectors(ay,az)
+    turn.setFromRotationMatrix(basis.makeBasis(ax,ay,az))
+    put(kind,col,x,y,z,wid,len,wid,turn,mat)
+  }
+  function put(kind,col,x,y,z,w,h,l,a=0,mat='wall'){
+    const key=kind+mat
+    let batch=batches.get(key)
+    if(!batch)batches.set(key,batch={kind,mat,items:[]})
+    object.position.set(x,y,z);object.scale.set(w,h,l)
+    if(a.isQuaternion)object.quaternion.copy(a)
+    else if(Array.isArray(a))object.rotation.set(...a)
+    else object.rotation.set(0,a,0)
+    object.updateMatrix()
+    batch.items.push([object.matrix.clone(),col])
+  }
+  function box(...args){put('box',...args)}
+  function ball(c,x,y,z,w,h=w,l=w,a=0,m){put('round',c,x,y,z,w,h,l,a,m)}
+  function rod(c,x,y,z,r,h,m){put('rod',c,x,y,z,r,h,r,0,m)}
+  const quat=new T.Quaternion()
+  function beam(c,p,q,r,m,shape='rod'){
+    d.set(q[0]-p[0],q[1]-p[1],q[2]-p[2])
+    const h=d.length();quat.setFromUnitVectors(up,d.normalize())
+    put(shape,c,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,r,h,r,quat,m)
+  }
+  function person(x,z,a,shirt,height=1,photo=false,base=0){
+    const skin=0xe6b08c,hair=0x352632,slacks=0x23354a
+    function p(u,y,v){
+      return [x+height*(u*Math.cos(a)+v*Math.sin(a)),base+y*height,z+height*(-u*Math.sin(a)+v*Math.cos(a))]
+    }
+    ball(0x182431,...p(0,.014,0),.32*height,.012,.22*height,a)
+    ball(shirt,...p(0,1.067,0),.238*height,.41*height,.159*height,a)
+    rod(shirt,...p(0,1.012,0),.193*height,.453*height)
+    ball(skin,...p(0,1.554,0),.145*height,.182*height,.15*height,a)
+    ball(hair,...p(0,1.64,-.039),.166*height,.131*height,.164*height,a)
+    ball(hair,...p(0,1.54,-.107),.149*height,.12*height,.094*height,a)
+    for(const i of [-1,1]){
+      const u=i*.119
+      beam(slacks,p(u,.12,i*.057),p(u*.89,.88,0),.097*height)
+      ball(0xc6c9c8,...p(u,.075,.054+i*.057),.099*height,.074*height,.151*height,a)
+      const elbow=p(i*.281,photo?1.16:1.024,photo?.24:.04)
+      const palm=p(i*(photo?.071:.237),photo?1.489:.807,photo?.411:.128)
+      beam(shirt,p(i*.175,1.307,0),elbow,.079*height)
+      beam(shirt,elbow,palm,.066*height)
+      ball(skin,...palm,.069*height)
+      ball(0x312c39,...p(i*.054,1.559,.14),.013*height)
+    }
+    if(photo){
+      box(0x171f2e,...p(0,1.54,.416),.118*height,.23*height,.03*height,a)
+      box(0x81cef7,...p(0,1.54,.397),.091*height,.187*height,.014*height,a,'lamp')
+    }
+  }
+  function finish(){
+    const color=new T.Color()
+    for(const {kind,mat,items} of batches.values()){
+      const mesh=new T.InstancedMesh(geo[kind],materials[mat],items.length)
+      items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(c))})
+      root.add(mesh)
+    }
+    batches.clear()
+  }
+  return {box,ball,rod,beam,person,put,blade,finish}
+}
+
+export function sign(root,title,subtitle,width,x,y,z,angle=0,bg='#102737',ink='#faffff'){
+  const page=document.createElement('canvas');page.width=1024;page.height=288
+  const ctx=page.getContext('2d')
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1024,288)
+  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.font='700 112px JamsilDiorama,sans-serif';ctx.fillText(title,512,subtitle?107:144,946)
+  if(subtitle){ctx.font='600 44px JamsilDiorama,sans-serif';ctx.fillStyle='#96daec';ctx.fillText(subtitle,512,211,933)}
+  const map=new T.CanvasTexture(page);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const plane=new T.Mesh(new T.PlaneGeometry(width,width*288/1024),new T.MeshBasicMaterial({map}))
+  plane.position.set(x,y,z);plane.rotation.y=angle;root.add(plane)
+  return {plane,map,ctx}
+}
+export function tiles(col,side=1.2){
+  const mat=new T.MeshStandardMaterial({color:col,roughness:.44,metalness:.11,side:T.DoubleSide})
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.tilePitch={value:side}
+    shader.vertexShader='varying vec3 floorPt;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n floorPt=(modelMatrix*vec4(position,1.)).xyz;')
+    shader.fragmentShader='varying vec3 floorPt;uniform float tilePitch;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 unit=floorPt.xz/tilePitch;
+      float fade=1.-smoothstep(.02,.27,length(fwidth(unit)));
+      vec2 uv=fract(unit);
+      vec2 s=abs(uv-.5);
+      float seam=smoothstep(.488,.499,max(s.x,s.y));
+      float detail=fract(sin(dot(floor(unit),vec2(39.334,51.897)))*317.74);
+      diffuseColor.rgb*=1.-fade*(seam*.5+detail*.076);
+      diffuseColor.rgb+=.02*fade*(1.-smoothstep(.0,.009,abs(max(s.x,s.y)-.488)));
+    `)
+  }
+  return mat
+}
