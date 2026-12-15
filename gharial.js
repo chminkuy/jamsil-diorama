@@ -142,8 +142,18 @@ function tomistoma(T,uniforms){
         vec4 q=ghAt(ghS+(ax-1.76)*ghK);
         vec3 tx=vec3(q.z,0.,q.w),nz=vec3(-q.w,0.,q.z);
         vec3 Q=vec3(q.x,ghY,q.y)+(tx*(lp.x-ax)+vec3(0.,lp.y,0.)+nz*lp.z)*ghK;
+        vec3 nq=tx*nn.x+vec3(0.,nn.y,0.)+nz*nn.z;
+        // The skull and snout are stiff: only the neck and body bend through a
+        // turn, while the head stays straight along the tangent at its base and
+        // leads the animal round.
+        float stiff=smoothstep(.35,.95,ax);
+        vec4 qb=ghAt(ghS+(.7-1.76)*ghK);
+        vec3 tb=vec3(qb.z,0.,qb.w),nb=vec3(-qb.w,0.,qb.z);
+        vec3 Qr=vec3(qb.x,ghY,qb.y)+(tb*(lp.x-.7)+vec3(0.,lp.y,0.)+nb*lp.z)*ghK;
+        Q=mix(Q,Qr,stiff);
+        nq=mix(nq,tb*nn.x+vec3(0.,nn.y,0.)+nb*nn.z,stiff);
         lp=(ghInv*vec4(Q,1.)).xyz;
-        nn=mat3(ghInv)*(tx*nn.x+vec3(0.,nn.y,0.)+nz*nn.z);
+        nn=mat3(ghInv)*nq;
       }
       objectNormal=nn;`).replace('#include <begin_vertex>','vec3 transformed=lp;')
     s.fragmentShader='varying vec3 skinPt;\n'+s.fragmentShader.replace('#include <color_fragment>',`
