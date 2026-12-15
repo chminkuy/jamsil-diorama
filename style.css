@@ -402,6 +402,18 @@ h1{position:relative;isolation:isolate}
  .floorPlan button{font-size:.68rem;width:10.2%}
 }
 #endFollow{position:absolute;bottom:calc(var(--bottom,var(--margin)) + 70px);left:50%;transform:translateX(-50%);border-radius:28px;padding:10px 15px 10px 10px;background:#0a2749dc;color:#fff;font-size:.875rem}
+#observe{position:absolute;bottom:calc(var(--bottom,var(--margin)) + 124px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:26px;background:#0a2749dc;color:#fff}
+#observe[hidden]{display:none}
+#observe button{min-width:36px;height:36px;border-radius:18px;padding:0 11px;font-size:1.05rem;color:#fff;background:transparent}
+#observe button:hover,#observe button[aria-pressed=true]{background:#146485}
+#observe #obsSlow{font-size:.8rem}
+#observe output{min-width:42px;text-align:center;font-size:.86rem;font-variant-numeric:tabular-nums}
+.finder{margin:2px 0 8px}.finder input{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #b8cddd;font:inherit;font-size:.88rem}
+.finder .found{margin-top:6px;max-height:190px;overflow:auto}
+.finder .found button{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.finder .found button span{font-size:.74rem;color:#587188}
+.sci{font-size:.8rem;color:#587188}
+#guidePanel .also{font-size:.8rem;color:#587188;margin:4px 0 0}
 #followAnimal{margin-top:12px;border-radius:19px;padding:7px 14px;color:white;background:#146485;font-size:.84rem}
 #followAnimal svg,#endFollow svg{width:17px;height:17px}
 #routeDock button[aria-expanded=true]:hover{background:#104164}
@@ -430,7 +442,7 @@ h1{position:relative;isolation:isolate}
 #getGuide{z-index:2;transform:translate(-50%,0);background:#fff8e7;color:#423329;border:2px solid #ffcd74;font-size:1rem;border-radius:23px;padding:10px 17px;box-shadow:0 4px 16px #03173558}
 #getGuide:before{position:absolute;content:'';top:-10px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom:9px solid #ffcd74}
 #backWalk{bottom:calc(var(--bottom,var(--margin)) + 69px);left:50%;transform:translateX(-50%);padding:10px 17px}
-.aquatic:has(#guidePanel:not([hidden])) :is(#walkingUI,#getGuide,#endFollow,#backWalk){visibility:hidden}
+.aquatic:has(#guidePanel:not([hidden])) :is(#walkingUI,#getGuide,#endFollow,#backWalk,#observe){visibility:hidden}
 #openPlan,.openPaper{color:#166285}
 .openPaper{width:100%;background:#e0eef6;border-radius:15px;margin:1px 0 8px;min-height:40px;font-size:.9rem}
 #leaflet{width:min(625px,calc(100% - 22px));height:min(990px,calc(100dvh - 24px));max-height:none;max-width:none;padding:0;overflow:hidden;border:none;border-radius:22px;color:#0d3451;background:#f9fcff;box-shadow:0 8px 48px #04192459}

@@ -55,6 +55,14 @@
 </div>
 <button id="backWalk" hidden data-icon="walk">걷기 계속</button>
 <button id="endFollow" hidden></button>
+<div id="observe" class="glass" hidden role="group" aria-label="관찰 모드">
+ <button id="obsPrev" aria-label="이전 생물" title="같은 수조의 이전 생물">‹</button>
+ <button id="obsOut" aria-label="축소" title="축소">−</button>
+ <output id="obsZoom" aria-live="polite">×1</output>
+ <button id="obsIn" aria-label="확대" title="확대 (최대 10배)">+</button>
+ <button id="obsSlow" aria-pressed="false" title="느리게 보기">느리게</button>
+ <button id="obsNext" aria-label="다음 생물" title="같은 수조의 다음 생물">›</button>
+</div>
 <div id="visitHint" hidden><span></span><button id="skip">건너뛰기</button></div>
 <div id="fade" hidden></div>
 <div id="rideBar" class="glass" hidden><button id="stopDrive" data-icon="pause">드라이브 멈춤</button></div>
@@ -173,7 +181,7 @@
 <h3>아쿠아리움 걷기</h3>
 <p>입구의 안내원이나 ‘안내도 받기’를 누르세요. 두 손가락이나 휠로 지도를 확대하고 끌어서 살펴볼 수 있습니다. 안내도를 접으면 오른쪽 위 작은 지도에 현재 위치가 표시됩니다.</p>
 <p>왼쪽 조이스틱을 위로 밀면 길을 따라 걷고 아래로 당기면 후진합니다. 걷는 동안 다른 손으로 화면을 드래그해 주변을 둘러보세요. ‘길 따라 걷기’를 눌러 ‘자유 걷기’로 바꾸면 바라보는 쪽으로 전진합니다. 오른쪽 조준점 버튼으로 진행 방향을 다시 봅니다.</p>
-<p>수조 속 생물이나 ‘생물 도감’을 눌러 특징을 읽고 ‘가까이 보기’를 눌러 따라갑니다. ‘전체 보기’로 걷던 위치에 돌아옵니다. ‘층별 지도’에서 지점을 누르면 바로 이동합니다. ‘자동 관람’은 직접 움직이면 멈춥니다.</p>
+<p>수조 속 생물이나 ‘생물 도감’을 눌러 특징을 읽고 ‘가까이 보기’를 눌러 따라갑니다. 따라가는 중에는 아래 관찰 바로 최대 10배까지 확대하고, ‘느리게’로 동작을 천천히 보고, ‹ › 로 같은 수조의 다른 생물로 넘어갑니다. ‘생물 도감’의 검색창에서 이름이나 학명으로 전체 생물을 찾아 바로 이동할 수 있습니다. ‘전체 보기’로 걷던 위치에 돌아옵니다. ‘층별 지도’에서 지점을 누르면 바로 이동합니다. ‘자동 관람’은 직접 움직이면 멈춥니다.</p>
 <h3>산책과 시간</h3>
 <p>‘호수 산책’을 누르면 송파나루길을 따라 움직입니다. ‘시점 더보기’에서 ‘잠실 드라이브’를 누르면 도로를 따라갑니다. 지도를 직접 조작하면 멈춥니다. 계절을 선택하고 재생 버튼을 눌러 하루를 감상해 보세요.</p>
 <p class="credit">키보드로는 방향키로 회전하고 +와 −로 확대·축소합니다. Home 키를 누르면 전경으로 돌아옵니다.</p>

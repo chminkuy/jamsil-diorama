@@ -477,10 +477,12 @@ export function createAqua(mobile){
     피라루크:2.76,캘리포니아바다사자:2,참물범:1.7,시베리아철갑상어:1.86,실버아로와나:.93,전기뱀장어:1.9,
     매부리바다거북:1.2,카피바라:1.6,훔볼트펭귄:.99,험프헤드레스:1.56,작은발톱수달:1.1,두툽상어:.7,
     붉은꼬리메기:1.45,모토로담수가오리:1.22,전갱이:1.19,해파리:1.74,보름달물해파리:.73}
+  // Close-up zoom set from the observation bar (1x frames the whole animal).
+  const observe={zoom:1}
   function follow(i,name,p){
     if(i===18){
       const [x,y,z,yaw,pitch,fov]=gardenRoom.focus(name)??gardenRoom.view(7.5)
-      Object.assign(p,{x:x+1800,y,z,yaw,pitch,fov})
+      Object.assign(p,{x:x+1800,y,z,yaw,pitch,fov:Math.max(.5,fov/observe.zoom)})
       return
     }
     const pt=subject(i,name)
@@ -496,7 +498,8 @@ export function createAqua(mobile){
     cameraAim(p,pt)
     // FOV is chosen from the approximate span of an adult and viewing distance.
     const dist=Math.hypot(pt.x-p.x,pt.y-p.y,pt.z-p.z)
-    p.fov=clamp(360/PI*Math.atan((size[name]||.68)/dist/Math.min(1,innerWidth/innerHeight)),4.6,81)
+    p.fov=clamp(360/PI*Math.atan((size[name]||.68)/dist/Math.min(1,innerWidth/innerHeight)),4.6,81)/observe.zoom
+    p.fov=Math.max(.5,p.fov)
   }
   function update(i,clock,p,auto,followed){
     const id=tank(i)
@@ -603,7 +606,7 @@ export function createAqua(mobile){
   }
   const walk=makeWalk({mount,restore,objects,identify,build:id=>build(tank(id))})
   return {get scene(){return walk.active?walk.scene:scene},active(value){if(!value)walk.stop()},walk,view,limit,update,identify,itinerary,
-    follow,free(){freeLook=true},
+    follow,observe,species,free(){freeLook=true},
     makeGuide:(select,pause,track)=>guide(select,pause,species,track),
     swim(t,camera,q,i){
       const id=tank(i);time.value=t

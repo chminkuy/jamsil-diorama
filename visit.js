@@ -26,8 +26,25 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     changeTitle(spot);back.hidden=true;elapsed=0
   }
   back.onclick=resumeRoute
+  // Observation bar: zoom up to 10x, slow motion and stepping through the
+  // other animals of the tank. Everything resets when the close-up ends.
+  const bar2=$('#observe'),zoomOut=$('#obsZoom'),slowBtn=$('#obsSlow')
+  let slow=false,vt=0
+  function setZoom(z){
+    const v=Math.min(10,Math.max(1,z))
+    model.observe.zoom=v;zoomOut.textContent='×'+(Math.round(v*10)/10)
+  }
   function stopFollow(){
-    followed=null;tracking.hidden=true
+    followed=null;tracking.hidden=bar2.hidden=true
+    slow=false;slowBtn.setAttribute('aria-pressed','false')
+    if(model?.observe)setZoom(1)
+  }
+  $('#obsIn').onclick=()=>setZoom(model.observe.zoom*1.5)
+  $('#obsOut').onclick=()=>setZoom(model.observe.zoom/1.5)
+  slowBtn.onclick=()=>{slow=!slow;slowBtn.setAttribute('aria-pressed',slow)}
+  for(const [id,k] of [['obsPrev',-1],['obsNext',1]])$('#'+id).onclick=()=>{
+    const names=model.species(room),at=names.indexOf(followed)
+    if(names.length>1)follow(names[(at+k+names.length)%names.length],room)
   }
   function follow(label,id=room){
     if(!label){stopFollow();return}
@@ -37,6 +54,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       model.view(id,label)
     }
     back.hidden=true;followed=label;tracking.hidden=false;hintUntil=0
+    bar2.hidden=false;if(model.observe)setZoom(model.observe.zoom)
     tracking.textContent=label+'  ·  전체 보기'
     icon(tracking,'back')
     model.follow(room,label,pose)
@@ -252,6 +270,9 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   window.addEventListener('blur',()=>keys.clear())
   function update(time,quality){
     const dt=prev?clamp(time-prev,0,.1):0;prev=time
+    // Animation time slows while the observation bar's slow mode is on.
+    vt=vt?vt+dt*(followed&&slow?.25:1):time
+    time=vt
     if(!paused&&(place!=='sky'||room!==0||auto))elapsed+=dt
     const list=stops[place],shuttle=place==='sky'&&room===0
     if(!walking()&&elapsed>list[room][2]&&(shuttle||auto)){

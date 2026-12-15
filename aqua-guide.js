@@ -2,6 +2,7 @@ import {icon} from './icons.js'
 import {visitorPlan} from './visitorplan.js'
 import {booklet} from './booklet.js'
 import {photo} from './aqua-photos.js'
+import {latin,tanksOf,search} from './aqua-species.js'
 // Stop IDs are stable across floors. 16 and 19 share tanks with 2 and 10.
 // The dots are positioned relative to the public exhibition plan, not to scale.
 const route=[
@@ -264,10 +265,35 @@ export function guide(select,pause,species,follow){
     if(f===2){historical.append(row(archive));panel.append(historical)}
     panel.insertAdjacentHTML('beforeend','<p class="fine">빨간 점은 걷고 있는 위치입니다. 모형의 관람 순서에 따라 번호를 붙였습니다. 장소를 누르면 바로 이동합니다.</p>')
   }
+  // Field-book search across every tank. Picking a result walks to that tank
+  // and follows the animal.
+  function finder(){
+    const box=document.createElement('div'),input=document.createElement('input'),list=document.createElement('div')
+    box.className='finder';list.className='routeList found'
+    input.type='search';input.placeholder='전체 생물 검색 (예: 상어, 해마, Amphiprion)'
+    input.setAttribute('aria-label','생물 검색');input.autocomplete='off'
+    input.oninput=()=>{
+      list.replaceChildren()
+      const hits=search(input.value)
+      if(input.value.trim()&&!hits.length)list.textContent='찾는 생물이 없어요.'
+      for(const name of hits){
+        const rooms=tanksOf(name),room=rooms[0],btn=document.createElement('button')
+        const place=route.find(x=>x[0]===room)?.[2]||''
+        btn.innerHTML='<b></b><span></span>'
+        btn.firstChild.textContent=name
+        btn.lastChild.textContent=(latin[name]?latin[name]+' · ':'')+place+(rooms.length>1?' 외 '+(rooms.length-1)+'곳':'')
+        btn.onclick=()=>{hide();select(room);follow(name,room)}
+        list.append(btn)
+      }
+    }
+    box.append(input,list)
+    return box
+  }
   function info(highlight,which=id){
     const item=which===4?archive:route[itinerary.indexOf(which)]
     head(book,item[2])
     const names=species(which)
+    panel.append(finder())
     panel.insertAdjacentHTML('beforeend','<p class="explain">'+item[6]+'</p>')
     if(!names.length){
       const dest=index===route.length-1?0:index+1
@@ -281,7 +307,8 @@ export function guide(select,pause,species,follow){
     zoom.id='followAnimal'
     function show(label){
       for(const el of tabs.children)el.setAttribute('aria-pressed',el.textContent===label)
-      card.innerHTML='<figure class="specPhoto" hidden></figure><strong>'+label+'</strong><p>'+(notes[label]||'')+'</p>'
+      const where=tanksOf(label).filter(r=>r!==which).map(r=>route.find(x=>x[0]===r)?.[2]).filter(Boolean)
+      card.innerHTML='<figure class="specPhoto" hidden></figure><strong>'+label+'</strong>'+(latin[label]?' <i class="sci">'+latin[label]+'</i>':'')+'<p>'+(notes[label]||'')+'</p>'+(where.length?'<p class="also">다른 수조: '+where.join(' · ')+'</p>':'')
       card.dataset.label=label
       zoom.textContent='가까이 보기';icon(zoom,'view')
       zoom.onclick=()=>{hide();follow(label,which)}
