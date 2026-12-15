@@ -1,19 +1,19 @@
-import {population} from './schools.js?v=r60'
-import {visits} from './visit.js?v=r60'
-import {roads} from './roads.js?v=r60'
+import {population} from './schools.js?v=r61'
+import {visits} from './visit.js?v=r61'
+import {roads} from './roads.js?v=r61'
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r60'
-import {createTower} from './jamsil-landmark.js?v=r60'
-import {createAdventure} from './jamsil-adventure.js?v=r60'
-import {createIsland} from './jamsil-magic.js?v=r60'
-import {createStation} from './jamsil-station.js?v=r60'
-import {promenade} from './promenade.js?v=r60'
-import {createTraffic} from './jamsil-traffic.js?v=r60'
-import {walkers, lights} from './park-life.js?v=r60'
-import {environment} from './environment.js?v=r60'
-import {optics} from './optics.js?v=r60'
-import {weather} from './weather.js?v=r60'
-import {city} from './city.js?v=r60'
+import {icon} from './icons.js?v=r61'
+import {createTower} from './jamsil-landmark.js?v=r61'
+import {createAdventure} from './jamsil-adventure.js?v=r61'
+import {createIsland} from './jamsil-magic.js?v=r61'
+import {createStation} from './jamsil-station.js?v=r61'
+import {promenade} from './promenade.js?v=r61'
+import {createTraffic} from './jamsil-traffic.js?v=r61'
+import {walkers, lights} from './park-life.js?v=r61'
+import {environment} from './environment.js?v=r61'
+import {optics} from './optics.js?v=r61'
+import {weather} from './weather.js?v=r61'
+import {city} from './city.js?v=r61'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const {min,max,sin,cos,PI,hypot,atan2}=Math
@@ -57,7 +57,7 @@ let buildingDetails,loadingFacades=false
 function loadNearby(){
   if(loadingFacades||camera.position.y>260)return
   loadingFacades=true
-  import('./jamsil-facades.js?v=r60').then(({createFacades})=>{
+  import('./jamsil-facades.js?v=r61').then(({createFacades})=>{
     buildingDetails=createFacades(T,scene,map)
     buildingDetails.setNight(town.night.value);buildingDetails.setSeason(season)
     changed=refresh=true
@@ -262,7 +262,7 @@ function chooseSeason(i){
   if(season===i)return
   season=i
   all('#season button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
-  streets.setSeason(i);town.season(i);env.season(i);walkway.setSeason?.(i);buildingDetails?.setSeason(i)
+  streets.setSeason(i);town.season(i);env.season(i);walkway.setSeason?.(i);island.setSeason?.(i);buildingDetails?.setSeason(i)
   for(const item of landmarks)item.setSeason?.(i)
   renderer.shadowMap.needsUpdate=true
   changed=refresh=true

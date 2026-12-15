@@ -1,6 +1,6 @@
 // Miniature ride mechanisms, relative to the Magic Island survey origin.
 // Geometry is batched by moving part. Only the riders change their poses.
-import { createGuests } from './ride-guests.js?v=r60';
+import { createGuests, LANE, laneFloor } from './ride-guests.js?v=r61';
 
 export function createRides(T) {
   const { sin, cos, PI, sqrt, atan2, min, max, abs, floor }=Math;
@@ -100,7 +100,30 @@ export function createRides(T) {
       if(i%4===0)b.ball(amber,sin(a)*r,y+1.07,cos(a)*r,.094,1.96);
     }
   }
-  function platform(b,r,y,base,accent,entry) {
+  // Posts and rope for the queue lane outside the gate (see lanePoint in ride-guests.js).
+  function queueLane(b,r,y,entry,qR,side) {
+    const {L,W}=LANE,se=sin(entry),ce=cos(entry);
+    const at=(d,lat)=>[se*d+ce*lat*side,laneFloor(r,y,d,lat),ce*d-se*lat*side];
+    const wall=(lat,d0,d1)=>run(at(d0,lat),at(d1,lat));
+    const run=(p,q)=>{
+      const n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[2]-p[2])/1.4));
+      let prev=null;
+      for(let i=0;i<=n;i++){
+        const x=p[0]+(q[0]-p[0])*i/n,z=p[2]+(q[2]-p[2])*i/n,d=Math.hypot(x,z);
+        const dd=x*se+z*ce,ll=(x*ce-z*se)*side,g=laneFloor(r,y,dd,ll);
+        b.box(iron,x,g+.43,z,.06,.86,.06);
+        b.ball(amber,x,g+.9,z,.06,1.9);
+        const top=[x,g+.78,z];
+        if(prev)b.beam(0xd74829,prev,top,.035,.035);
+        prev=top;
+      }
+    };
+    wall(-.6,qR-.3,qR+L+.6);wall(.6,qR+.6,qR+L);
+    wall(1.8,qR+.6,qR+L+.6);wall(1.2+W+.6,qR-.3,qR+L+.6);
+    run(at(qR+L+.6,-.6),at(qR+L+.6,1.2+W+.6));
+    run(at(qR-.6,1.8),at(qR-.6,1.2+W+.6));
+  }
+  function platform(b,r,y,base,accent,entry,qR,side=1) {
     b.tube(base,0,y*.5,0,r,y,r,40);
     b.tube(0xe6d7bf,0,y-.022,0,r-.34,.06,r-.34,40);
     b.tube(accent,0,y+.03,0,r-1.98,.052,r-1.98,40);
@@ -114,13 +137,14 @@ export function createRides(T) {
         b.box(i%2?0xb79f91:0xd2c4b7,sin(a)*d,h*.5,cos(a)*d,3.2,h,.46,a);
       }
     }
+    queueLane(b,r,y,entry,qR,side);
   }
   // Drop: briefly decouple the lift, free-fall, then brake on the lower guide.
   const drop=node(park,47.6,0,31.5), gondola=node(drop), lift=node(drop);
   const dropDeck=.78, dropY=dropDeck+1.02, dropR=4.71, dropEntry=-1.82;
   {
     const b=builder(drop);
-    platform(b,9.18,dropDeck,navy,0x5089bb,dropEntry);
+    platform(b,9.18,dropDeck,navy,0x5089bb,dropEntry,dropR+2.83);
     b.tube(0xe7edf0,0,36.9,0,2.04,73.6,1.94,32);
     b.tube(blue,0,11.4,0,2.11,21,2.07,24);
     for(let i=0;i<16;i++){
@@ -191,7 +215,7 @@ export function createRides(T) {
   const swingEntry=PI/2,swingDeck=.73,swingR=5.72;
   {
     const b=builder(swing);
-    platform(b,10.02,swingDeck,0x995768,0xa5526d,swingEntry);
+    platform(b,10.02,swingDeck,0x995768,0xa5526d,swingEntry,swingR+2.83);
     b.tube(0x49516c,0,.8,0,5.43,.06,5.41,40);
     b.hoop(ivory,5.76,.85,.18,.35);
     for(const side of [-1,1]){
@@ -247,7 +271,7 @@ export function createRides(T) {
   const spinY=x=>1.31+.038*x*x;
   {
     const b=builder(spin);
-    platform(b,8.46,spinDeck,0xb89b80,0xe6ae6f,spinEntry);
+    platform(b,8.46,spinDeck,0xb89b80,0xe6ae6f,spinEntry,spinR+2.83);
     for(let x=-16;x<16;x++){
       for(const side of [-1,1]){
         b.beam(gold,[x,spinY(x),side*1.1],[x+1,spinY(x+1),side*1.1],.47,.41,.31);
@@ -345,6 +369,8 @@ export function createRides(T) {
     b.box(0xb1977d,-59.3,.91,14,4.46,1.82,10.45);
     b.box(cream,-59.26,1.88,14,4.38,.18,10.45);
     b.box(0x86715a,-65.44,.95,14,2.5,1.9,10.2);
+    // Stairs at the south end of the west landing, where boat riders leave.
+    for(let i=0;i<6;i++){const h=1.6-.3*i;b.box(cream,-65.45,h/2,8.5-i*.41,2.2,h,.47)}
     for(let i=0;i<6;i++)b.box(cream,-56.94+i*.41,1-.15*i,13,.47,2-.3*i,3.17);
     for(const z of [9.37,18.67]){
       b.box(cream,-65.98,3.81,z,.65,4.16,.65);
@@ -392,10 +418,10 @@ export function createRides(T) {
   }
   // Loading and unloading are driven by the same four clocks as the machines.
   const cycles=[
-    {part:gondola,base:drop,period:40,offset:20,r:dropR,deck:dropDeck,entry:dropEntry,count:20},
-    {part:wheel,base:swing,period:54,offset:32,r:swingR,deck:swingDeck,entry:swingEntry,count:20},
+    {part:gondola,base:drop,plat:9.18,period:52,lead:12,offset:20,r:dropR,deck:dropDeck,entry:dropEntry,count:20},
+    {part:wheel,base:swing,plat:10.02,period:66,lead:12,offset:32,r:swingR,deck:swingDeck,entry:swingEntry,count:20},
     {part:boat,base:coaster,period:14+travel,offset:15.4,boat:true,deck:1.99,count:8},
-    {part:disc,base:spin,period:41,offset:17,r:spinR,deck:spinDeck,entry:spinEntry,count:20},
+    {part:disc,base:spin,plat:8.46,period:53,lead:12,offset:17,r:spinR,deck:spinDeck,entry:spinEntry,count:20},
     {part:secondBoat,base:coaster,period:14+travel,offset:15.4+(14+travel)/2,boat:true,deck:1.99,count:8}
   ];
   // Fastest the boats go, measured along the track so riders react to real motion.
@@ -413,8 +439,9 @@ export function createRides(T) {
   const mountSeat=(name,index,part,x,y,z)=>{
     const entry=rides.find(r=>r.name===name),c=cycles[index],seat=node(part,x,y,z);
     seat.rotation.y=PI;
-    entry.ride={seat,duration:c.period-1-11,
-      board(seconds){c.offset=((11-seconds)%c.period+c.period)%c.period;c.hide=0},
+    const lead=c.lead||0;
+    entry.ride={seat,duration:c.period-1-11-lead,
+      board(seconds){c.offset=((11+lead-seconds)%c.period+c.period)%c.period;c.hide=0},
       leave(){c.hide=-1}};
   };
   mountSeat('자이로드롭',0,gondola,0,.86,dropR-.02);
@@ -425,7 +452,9 @@ export function createRides(T) {
   function update(seconds,camera,quality=1) {
     for(const c of cycles) {
       const s=seconds+c.offset;
-      c.cycle=floor(s/c.period);c.t=s-c.period*c.cycle;
+      c.cycle=floor(s/c.period);
+      // t is the ride clock: the first `lead` seconds of a cycle are for unloading and boarding.
+      c.t=s-c.period*c.cycle-(c.lead||0);
     }
     const t=cycles[0].t, climb=smooth((t-12)/17.8),fall=max(0,t-32.6);
     // Piecewise ballistic drop and smooth braking, continuous position and velocity.
@@ -480,5 +509,5 @@ export function createRides(T) {
     crowd.update(seconds,camera,quality);
   }
   update(0,null,0);
-  return {group:park,rides,update,setNight:f=>{night.value=f},setDensity:crowd.setDensity};
+  return {group:park,rides,update,setNight:f=>{night.value=f;crowd.setNight(f)},setSeason:crowd.setSeason,setDensity:crowd.setDensity};
 }

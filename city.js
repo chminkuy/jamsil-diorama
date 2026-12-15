@@ -1,4 +1,4 @@
-import {bridgeY,lakeBridge} from './lake-bridge.js?v=r60'
+import {bridgeY,lakeBridge} from './lake-bridge.js?v=r61'
 import * as T from './assets/three.module.min.js'
 const {sin,cos,atan2,hypot,PI}=Math
 const v=(x,z)=>new T.Vector2(x,z)
@@ -239,4 +239,4 @@ export function city(scene,map,mobile){
   }}
 }
 
-import {plant} from './trees.js?v=r60'
+import {plant} from './trees.js?v=r61'
