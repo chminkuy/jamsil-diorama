@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.min.js'
-import {halls} from './aqua-halls.js?v=r48'
-import {stops} from './aqua-guide.js?v=r48'
+import {halls} from './aqua-halls.js?v=r49'
+import {stops} from './aqua-guide.js?v=r49'
 const $=q=>document.querySelector(q)
 const {clamp,lerp,smoothstep}=T.MathUtils
 const {sin,cos,PI,abs,max,min,hypot}=Math

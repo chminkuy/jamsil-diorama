@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r48'
-import {capacity,visibleCount,layers} from './schools.js?v=r48'
-import {poolLight,shadows} from './water-light.js?v=r48'
-import {breathing,finishSkin} from './fish-detail.js?v=r48'
-import {modelNames, specimen} from './fish-models.js?v=r48'
-import {createSplash} from './splash.js?v=r48'
+import {schoolDynamics} from './flocking.js?v=r49'
+import {capacity,visibleCount,layers} from './schools.js?v=r49'
+import {poolLight,shadows} from './water-light.js?v=r49'
+import {breathing,finishSkin} from './fish-detail.js?v=r49'
+import {modelNames, specimen} from './fish-models.js?v=r49'
+import {createSplash} from './splash.js?v=r49'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({
@@ -172,7 +172,7 @@ function fauna(T,scene,mobile,fresh) {
     sunburst:{like:'angel',h:.33,top:.55,c:0xd9a24a,a:0xc98d3a},
     pyramid:{like:'angel',h:.33,top:.55,c:0xf6f6ee,a:0xffd52a},
     emperor:{like:'angel',h:.38,top:.62,c:0x1c3fa6,a:0xffcf2a},
-    blueface:{like:'angel',h:.4,top:.64,c:0x1d4f9e,a:0xffd02a},
+    blueface:{like:'angel',h:.4,top:.64,c:0xd8c63a,a:0xffd02a},
     batfish:{like:'angel',h:.5,top:.95,c:0xc9cfcf,a:0x3a3d3f},
     scalare:{like:'angel',h:.46,top:.9,c:0xd7dcd8,a:0xc9ccc8}
   };
@@ -961,8 +961,14 @@ function fauna(T,scene,mobile,fresh) {
     angel:[
       'float f=objectCoord.y/.346;',
       'float d=min(abs(x-.329+.056*f),min(abs(x-.069+.048*f),abs(x+.213-.057*f)));',
-      'vec3 base=mix(vec3(.94,.93,.72),vec3(1.,.61,.006),smoothstep(.61,.89,f));',
-      'diffuseColor.rgb=mix(vec3(.009,.018,.047),base,smoothstep(.055-aa,.055+aa,d));'
+      // Threadfin butterflyfish: white body crossed by fine diagonal chevron lines,
+      // a yellow rear, a dark band through the eye.
+      'float eye=abs(x-.329+.056*f);',
+      'float l1=abs(fract((x+.8*objectCoord.y)*15.)-.5),l2=abs(fract((x-.8*objectCoord.y)*15.)-.5);',
+      'float lines=(1.-smoothstep(.05,.095,min(l1,l2)))*(1.-smoothstep(.2,.3,x));',
+      'vec3 base=mix(vec3(.96,.96,.92),vec3(1.,.8,.1),(1.-smoothstep(-.2,-.12,x)));',
+      'base=mix(base,vec3(.08,.09,.12),lines*.85*smoothstep(-.28,-.2,x));',
+      'diffuseColor.rgb=mix(vec3(.009,.018,.047),base,smoothstep(.04-aa,.04+aa,eye));'
     ],
     tang:[
       'float d=objectCoord.y-.078+.044*sin(8.*x);',
@@ -1094,7 +1100,7 @@ function fauna(T,scene,mobile,fresh) {
     purpletang:[...spots(46,.12,v3(0x17122a),.7),...tint('1.-smoothstep(-.4,-.33,x)',0xffd21a)],
     emperor:[...stripes(58,0xffcf2a,.9,1.1),...tint('smoothstep(.24,.3,x)',0x9ab6c8,.9),...bars([.33],.03,ink,1,-.2)],
     pyramid:[...tint('smoothstep(.0,.06,objectCoord.y+.35*x-.05)',0xffd52a,.95),...tint('smoothstep(.26,.32,x)',0x3a2a1c,.9)],
-    blueface:[...tint('smoothstep(.22,.3,x)',0xe6c63a,.95),...spots(30,.13,v3(0x0e2050),.55)],
+    blueface:[...stripes(64,0x2a8fb0,.6,.3),...tint('smoothstep(.2,.3,x)',0x8fd0ea,.92),...bars([.3],.035,0x1a3060,.8,-.2)],
     sunburst:[...tint('smoothstep(-.1,.2,objectCoord.y)',0xf3c23a,.55),...bars([.33],.03,ink,1,-.15)],
     batfish:bars([.32,.08],.05,0x2a2b2c,.9,.08),
     scalare:bars([.29,.06,-.17],.025,0x1c1c1c,.85,.15),
