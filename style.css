@@ -266,15 +266,15 @@ h1{position:relative;isolation:isolate}
 
 /* The city and each interior have separate navigation. */
 [hidden]{display:none!important}
-.destinations,.visitBar,#rideBar{position:absolute;left:50%;transform:translateX(-50%);top:var(--margin);border-radius:24px;padding:4px;display:flex;align-items:center}
-.destinations button,.visitBar button,#rideBar button{padding:0 15px;min-height:36px;font-weight:700;color:#125787;border-radius:20px}
+.destinations,.visitBar,#rideBar,#boardBar{position:absolute;left:50%;transform:translateX(-50%);top:var(--margin);border-radius:24px;padding:4px;display:flex;align-items:center}
+.destinations button,.visitBar button,#rideBar button,#boardBar button{padding:0 15px;min-height:36px;font-weight:700;color:#125787;border-radius:20px}
 .destinations button+button{color:#007572}
-.destinations button:hover,.visitBar button:hover,#rideBar button:hover{background:#d9ebf7}
+.destinations button:hover,.visitBar button:hover,#rideBar button:hover,#boardBar button:hover{background:#d9ebf7}
 #drive{margin-top:8px;background:#e3f4f2;color:#106568;height:39px;width:100%;border-radius:11px}
 .choice{grid-template-columns:repeat(5,1fr);gap:2px}
 .choice button{padding:1px;white-space:nowrap;font-size:.825rem}
 #graphics{width:min(352px,calc(100vw - 20px))}
-#rideBar{top:calc(var(--margin) + 53px)}
+#rideBar,#boardBar{top:calc(var(--margin) + 53px)}
 .visitBar{background:#f9fdffff;box-shadow:0 4px 32px #021a333b}
 #returnCity{padding-left:9px}
 #visitTitle{border-inline:1px solid #bcd0db;padding:0 17px;font-size:.975rem;font-weight:720;white-space:nowrap}
@@ -320,19 +320,19 @@ h1{position:relative;isolation:isolate}
  .aquatic #rooms{bottom:var(--bottom)}
  .aquatic .foot{bottom:calc(var(--bottom) + 73px)}
  .inside aside{top:37%}
- #rideBar{top:calc(max(14px,env(safe-area-inset-top)) + 94px)}
+ #rideBar,#boardBar{top:calc(max(14px,env(safe-area-inset-top)) + 94px)}
  #visitHint{top:calc(max(14px,env(safe-area-inset-top)) + 46px);font-size:.81rem}
 }
 @media(max-height:580px) and (orientation:landscape){
  #rooms{max-height:calc(100dvh - 123px);top:49%}
  #rooms button{font-size:.81rem;min-width:103px;gap:5px;padding:0 8px}
- #rideBar,#visitHint{top:57px}
+ #rideBar,#boardBar,#visitHint{top:57px}
  .destinations,.visitBar{padding:2px}
  .destinations button,.visitBar button{min-height:30px;font-size:.8rem}
 }
 @media(max-width:717px) and (orientation:landscape){
  .destinations{top:57px}
- #rideBar{top:99px}
+ #rideBar,#boardBar{top:99px}
  .inside #info{display:none}
 }
 @media(max-width:410px) and (max-height:735px) and (orientation:portrait){

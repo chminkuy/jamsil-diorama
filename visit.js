@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r57'
+import {icon} from './icons.js?v=r58'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
@@ -123,7 +123,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').textContent=(which==='sky'?'서울스카이':'아쿠아리움')+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r57'):import('./aquarium.js?v=r57'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r58'):import('./aquarium.js?v=r58'))
         if(id!==request)return
         if(which==='aqua')stops.aqua=mod.stops
         memory[which]=which==='sky'?mod.createSky(scene,tower):mod.createAqua(mobile)

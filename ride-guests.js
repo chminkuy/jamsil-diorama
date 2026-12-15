@@ -80,6 +80,7 @@ export function createGuests(T,park,cycles) {
     seatMatrix.premultiply(base.matrix);
     const seats=boat?8:count;
     for(let i=0;i<seats;i++){
+      if(c.hide===i)continue;
       const variation=(i*.61803399)%1,scale=.96+.08*variation;
       const id=501+k*300+((c.cycle+30)%20)*31+i;
       const pos=boat?0:tau*i/seats;

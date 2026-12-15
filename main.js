@@ -1,19 +1,19 @@
-import {population} from './schools.js?v=r57'
-import {visits} from './visit.js?v=r57'
-import {roads} from './roads.js?v=r57'
+import {population} from './schools.js?v=r58'
+import {visits} from './visit.js?v=r58'
+import {roads} from './roads.js?v=r58'
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r57'
-import {createTower} from './jamsil-landmark.js?v=r57'
-import {createAdventure} from './jamsil-adventure.js?v=r57'
-import {createIsland} from './jamsil-magic.js?v=r57'
-import {createStation} from './jamsil-station.js?v=r57'
-import {promenade} from './promenade.js?v=r57'
-import {createTraffic} from './jamsil-traffic.js?v=r57'
-import {walkers, lights} from './park-life.js?v=r57'
-import {environment} from './environment.js?v=r57'
-import {optics} from './optics.js?v=r57'
-import {weather} from './weather.js?v=r57'
-import {city} from './city.js?v=r57'
+import {icon} from './icons.js?v=r58'
+import {createTower} from './jamsil-landmark.js?v=r58'
+import {createAdventure} from './jamsil-adventure.js?v=r58'
+import {createIsland} from './jamsil-magic.js?v=r58'
+import {createStation} from './jamsil-station.js?v=r58'
+import {promenade} from './promenade.js?v=r58'
+import {createTraffic} from './jamsil-traffic.js?v=r58'
+import {walkers, lights} from './park-life.js?v=r58'
+import {environment} from './environment.js?v=r58'
+import {optics} from './optics.js?v=r58'
+import {weather} from './weather.js?v=r58'
+import {city} from './city.js?v=r58'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const {min,max,sin,cos,PI,hypot,atan2}=Math
@@ -57,7 +57,7 @@ let buildingDetails,loadingFacades=false
 function loadNearby(){
   if(loadingFacades||camera.position.y>260)return
   loadingFacades=true
-  import('./jamsil-facades.js?v=r57').then(({createFacades})=>{
+  import('./jamsil-facades.js?v=r58').then(({createFacades})=>{
     buildingDetails=createFacades(T,scene,map)
     buildingDetails.setNight(town.night.value);buildingDetails.setSeason(season)
     changed=refresh=true
@@ -205,9 +205,53 @@ function mark(id){
   icon($('#walk'),walk?'pause':'walk')
 }
 function manual(){
+  if(riding)endRide()
   animation=null
   if(walk||drive||selected!==-1){walk=drive=false;mark(-1)}
   changed=true
+}
+// First-person ride: the camera is bolted to a seat on the moving machine.
+let riding=null,savedRide=null,boardIdx=-1
+const lookEuler=new T.Euler(0,0,0,'YXZ'),lookQuat=new T.Quaternion(),seatPos=new T.Vector3(),seatQuat=new T.Quaternion(),seatScale=new T.Vector3()
+function nearestRide(){
+  if(riding||visit.place||orbit.d>300)return -1
+  let best=-1,bestDistance=120
+  rides.forEach((r,i)=>{
+    if(!r.ride)return
+    const d=hypot(orbit.x-r.anchor[0],orbit.z-r.anchor[2])
+    if(d<bestDistance){bestDistance=d;best=i}
+  })
+  return best
+}
+function showBoard(){
+  const i=riding?riding.idx:nearestRide()
+  if(i===boardIdx)return
+  boardIdx=i
+  $('#boardBar').hidden=i<0
+  if(i>=0&&!riding)$('#board span').textContent=rides[i].name+' 탑승 체험'
+}
+function startRide(i){
+  const r=rides[i]
+  if(!r?.ride||riding)return
+  savedRide={orbit:{...orbit},selected,skyline}
+  manual();closePanels();skyline=false
+  r.ride.board(t)
+  riding={idx:i,yaw:0,pitch:0,start:t,seat:r.ride.seat}
+  camera.near=.12;camera.updateProjectionMatrix()
+  $('#board span').textContent='내리기 (Esc)'
+  boardIdx=i;$('#boardBar').hidden=false
+  changed=refresh=true
+}
+function endRide(){
+  if(!riding)return
+  rides[riding.idx].ride.leave()
+  riding=null;boardIdx=-2
+  orbit={...savedRide.orbit};skyline=savedRide.skyline;mark(savedRide.selected)
+  changed=refresh=true
+}
+function lookAround(dx,dy){
+  riding.yaw=clamp(riding.yaw+dx*.005,-2.4,2.4)
+  riding.pitch=clamp(riding.pitch+dy*.005,-1.3,1.3)
 }
 function fly(to,ms=1350){
   to.angle=orbit.angle+atan2(sin(to.angle-orbit.angle),cos(to.angle-orbit.angle))
@@ -255,6 +299,7 @@ $('#drive').onclick=()=>{
   fly(traffic.drive(0),1690);driveStart=t+1.69
 }
 $('#stopDrive').onclick=manual
+$('#board').onclick=()=>riding?endRide():startRide(boardIdx)
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0)
 function focus(x,y){
   manual()
@@ -289,7 +334,7 @@ const pointers=new Map()
 const pinch=()=>{const [a,b]=pointers.values();return hypot(a.x-b.x,a.y-b.y)}
 let tap=null
 canvas.onpointerdown=e=>{
-  manual();canvas.setPointerCapture(e.pointerId)
+  if(!riding)manual();canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),travel:0})
   if(pointers.size>1){tap=null;pointers.forEach(p=>p.travel=100)}
 }
@@ -298,6 +343,7 @@ canvas.onpointermove=e=>{
   if(!p)return
   const dx=e.clientX-p.x,dy=e.clientY-p.y,dist=pointers.size===2?pinch():0
   p.x=e.clientX;p.y=e.clientY;p.travel+=hypot(dx,dy)
+  if(riding){if(pointers.size===1)lookAround(dx,dy);changed=true;return}
   if(dist>0){zoom(dist/max(pinch(),2));move(dx/2,dy/2)}
   else if(e.buttons===2||e.shiftKey)move(dx,dy)
   else if(pointers.size===1)rotate(dx,dy)
@@ -305,7 +351,7 @@ canvas.onpointermove=e=>{
 }
 canvas.onpointerup=e=>{
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId)
-  if(!p||p.travel>7||performance.now()-p.t>320||e.button!==0)return
+  if(!p||riding||p.travel>7||performance.now()-p.t>320||e.button!==0)return
   if(tap&&p.t-tap.t<390&&hypot(p.x-tap.x,p.y-tap.y)<24){focus(p.x,p.y);tap=null}
   else {
     tap=p
@@ -337,6 +383,7 @@ canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerI
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.addEventListener('wheel',e=>{
   e.preventDefault()
+  if(riding)return
   zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?.025:e.ctrlKey?.008:.0015),-.27,.27)))
 },{passive:false})
 $('#plus').onclick=()=>zoom(.71,true)
@@ -344,9 +391,13 @@ $('#minus').onclick=()=>zoom(1.4,true)
 $('#north').onclick=()=>{manual();fly({...orbit,angle:0},750)}
 window.addEventListener('keydown',e=>{
   if($('#modal').open||e.target.tagName==='INPUT')return
+  if(e.key==='Escape'&&riding){endRide();return}
   if(e.key==='Home')go(0)
   if(e.key==='+'||e.key==='=')zoom(.85)
   if(e.key==='-')zoom(1.16)
+  if(e.key.startsWith('Arrow')&&riding){
+    e.preventDefault();lookAround(({ArrowLeft:30,ArrowRight:-30})[e.key]||0,({ArrowUp:-24,ArrowDown:24})[e.key]||0);changed=true;return
+  }
   if(e.key.startsWith('Arrow')){
     manual();e.preventDefault()
     rotate(({ArrowLeft:16,ArrowRight:-16})[e.key]||0,({ArrowUp:14,ArrowDown:-14})[e.key]||0)
@@ -481,8 +532,18 @@ function animate(now){
       last=now;changed=false;return
     }
   }
-  const inSky=visit.place==='sky',range=inSky?542:orbit.d
-  if(changed||inSky){
+  const inSky=visit.place==='sky',range=inSky?542:riding?150:orbit.d
+  if(riding){
+    island.update(t,camera,quality)
+    riding.seat.updateWorldMatrix(true,false)
+    riding.seat.matrixWorld.decompose(seatPos,seatQuat,seatScale)
+    lookQuat.setFromEuler(lookEuler.set(riding.pitch,riding.yaw,0))
+    camera.position.copy(seatPos);camera.quaternion.copy(seatQuat).multiply(lookQuat);camera.updateMatrixWorld()
+    aim.copy(seatPos)
+    frustum.setFromProjectionMatrix(combined.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    if(t-riding.start>rides[riding.idx].ride.duration)endRide()
+    changed=true
+  }else if(changed||inSky){
     if(inSky)aim.set(16,0,0)
     else {setCamera();updateOverlay()}
     frustum.setFromProjectionMatrix(combined.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -497,7 +558,8 @@ function animate(now){
   town.trees.update(t,camera,quality)
   buildingDetails?.update(t,camera,quality)
   island.setDensity?.(.28+.72*T.MathUtils.smoothstep(hour,6,10)*(1-T.MathUtils.smoothstep(hour,20,24)))
-  for(const item of landmarks)item.update?.(t,camera,quality,hour)
+  for(const item of landmarks)if(!(riding&&item===island))item.update?.(t,camera,quality,hour)
+  showBoard()
   snowfall.update(t,camera,season,night,quality,precipitation&&!inSky)
   env.prepare(camera,t,range)
   if(lakeVisible&&(refresh||now-reflectionTime>(changed||inSky?[135,80,50,34]:[740,290,165,95])[quality])){
@@ -509,7 +571,7 @@ function animate(now){
     env.capture(t,hour,season,[tower.group,snowfall.field])
     env.prepare(camera,t,range)
   }
-  render(scene,camera,quality,night,tiltShift&&!inSky,range)
+  render(scene,camera,quality,night,tiltShift&&!inSky&&!riding,range)
   last=now;changed=false
 }
 animate(performance.now())

@@ -1,6 +1,6 @@
 // Miniature ride mechanisms, relative to the Magic Island survey origin.
 // Geometry is batched by moving part. Only the riders change their poses.
-import { createGuests } from './ride-guests.js?v=r57';
+import { createGuests } from './ride-guests.js?v=r58';
 
 export function createRides(T) {
   const { sin, cos, PI, sqrt, atan2, min, max, abs, floor }=Math;
@@ -399,6 +399,19 @@ export function createRides(T) {
     {part:secondBoat,base:coaster,period:14+travel,offset:15.4+(14+travel)/2,boat:true,deck:1.99,count:8}
   ];
   const crowd=createGuests(T,park,cycles);
+  // First-person seats. The seat's local -Z is the line of sight, so yaw PI looks along +Z.
+  // Boarding moves the ride clock to the moment the doors close, so the ride starts right away.
+  const mountSeat=(name,index,part,x,y,z)=>{
+    const entry=rides.find(r=>r.name===name),c=cycles[index],seat=node(part,x,y,z);
+    seat.rotation.y=PI;
+    entry.ride={seat,duration:c.period-1-11,
+      board(seconds){c.offset=((11-seconds)%c.period+c.period)%c.period;c.hide=0},
+      leave(){c.hide=-1}};
+  };
+  mountSeat('자이로드롭',0,gondola,0,.86,dropR-.02);
+  mountSeat('자이로스윙',1,wheel,0,.86,swingR-.02);
+  mountSeat('아트란티스',2,boat,.5,1.6,1.42);
+  mountSeat('자이로스핀',3,disc,0,.86,spinR-.02);
   const easeTurns=t=>t-sin(t*tau)/tau;
   function update(seconds,camera,quality=1) {
     for(const c of cycles) {
