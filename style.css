@@ -209,6 +209,10 @@ h1{position:relative;isolation:isolate}
 .choice{grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;border-radius:14px;background:#dfe8f396}
 .choice button{background:none;min-height:36px;font-size:.88rem}
 .flyout p{font-size:.858rem;margin-top:8px;color:#586b7e;letter-spacing:-.015em}
+#build{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.84rem;color:#586b7e}
+#build dt{color:#42566b}
+#build dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#buildCommit{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .switchrow{border-top:1px solid #0f305119;margin-top:14px;padding-top:13px;font-weight:660}
 [role=switch]{background:#a2b1c1;width:42px;height:25px;border-radius:15px;display:flex;justify-content:flex-start;padding:3px}
 [role=switch]::before{content:"";width:19px;height:19px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0003;transition:transform .18s}

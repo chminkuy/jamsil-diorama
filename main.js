@@ -98,6 +98,12 @@ document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('.flyout,#more,#tune'))closePanels()
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanels()})
+// version.json is written at deploy time by stamp-version.sh; a plain checkout has none.
+fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(v=>{
+  $('#buildVersion').textContent=v.version+(v.dirty?' (수정 중)':'')
+  $('#buildCommit').textContent=v.commit;$('#buildCommit').title=v.subject||''
+  $('#buildDate').textContent=v.date
+}).catch(()=>{$('#buildVersion').textContent='로컬 개발본 (버전 정보 없음)'})
 function preferences(){
   all('[data-school]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.school===population.mode))
   const name=['가벼움','보통','최고','울트라'][quality]
