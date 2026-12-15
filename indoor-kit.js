@@ -39,19 +39,50 @@ function blades(){
     ribbon:shape(1,12,(u,v)=>[u*.5*(1-v**4),v,.05*sin(v*7),.55+.6*v])
   }
 }
-let thin
+// Weathered stones: lumpy, with a few chipped flat faces, resting on a flattened
+// base and shaded darker toward the ground. Four shapes take turns so a pile
+// of rocks does not repeat one silhouette.
+const STONES=4
+function stones(){
+  const {sin,min,max}=Math,out={}
+  for(let v=0;v<STONES;v++){
+    const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,colors=[]
+    const random=rng(97+v*131),q=new T.Vector3(),cuts=[]
+    for(let k=0;k<3;k++)cuts.push([new T.Vector3(random()-.5,(random()-.3)*.8,random()-.5).normalize(),.6+.22*random()])
+    const a=[random()*6,random()*6,random()*6]
+    for(let i=0;i<p.count;i++){
+      q.fromBufferAttribute(p,i)
+      q.multiplyScalar(1+.17*sin(3.1*q.x+a[0])*sin(2.7*q.y+a[1])*sin(3.4*q.z+a[2])+.05*sin(9*q.x+7*q.z+a[0]))
+      for(const [n,d] of cuts){const e=q.dot(n)-d;if(e>0)q.addScaledVector(n,-e)}
+      if(q.y<-.7)q.y=-.7+(q.y+.7)*.25
+      p.setXYZ(i,q.x,q.y,q.z)
+      const k=.66+.42*min(1,max(0,(q.y+.62)/1.45))+.05*sin(17*q.x+13*q.z+a[1])
+      colors.push(k,k*.985,k*.965)
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.computeVertexNormals()
+    out['rock'+v]=g
+  }
+  return out
+}
+let thin,stone
 // Fixed decoration is instanced by shape and material in each room.
-// Pass a {value} clock to let 'sway' blades move with the water.
+// Pass a {value} clock to let 'sway' blades (unlit) and 'drift' leaves (lit)
+// move with the water.
 export function studio(root,clock){
   const object=new T.Object3D(),batches=new Map()
   thin??=blades()
-  const geo={twig:new T.CylinderGeometry(.75,1,1,6,1,true),bud:new T.IcosahedronGeometry(1,0),box:new T.BoxGeometry(),round:new T.SphereGeometry(1,14,10),rod:new T.CylinderGeometry(1,1,1,14),rock:new T.DodecahedronGeometry(1,0),cone:new T.CylinderGeometry(.35,1,1,9),...thin}
+  stone??=stones()
+  const geo={twig:new T.CylinderGeometry(.75,1,1,6,1,true),bud:new T.IcosahedronGeometry(1,0),box:new T.BoxGeometry(),round:new T.SphereGeometry(1,14,10),rod:new T.CylinderGeometry(1,1,1,14),cone:new T.CylinderGeometry(.35,1,1,9),...thin,...stone}
   const wall=new T.MeshLambertMaterial(),lamp=new T.MeshBasicMaterial()
   const glass=new T.MeshBasicMaterial({transparent:true,opacity:.099,depthWrite:false})
   const petal=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const shade=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const sway=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
-  if(clock)sway.onBeforeCompile=s=>{
+  const drift=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  // Stones carry their own shading in vertex colors.
+  const grain={wall:new T.MeshLambertMaterial({vertexColors:true}),lamp:new T.MeshBasicMaterial({vertexColors:true})}
+  if(clock)sway.onBeforeCompile=drift.onBeforeCompile=s=>{
     s.uniforms.t=clock
     s.vertexShader='uniform float t;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       float ph=0.;
@@ -62,7 +93,7 @@ export function studio(root,clock){
       transformed.x+=.16*bend*sin(t*1.07+ph+position.y*2.4);
       transformed.z+=.09*bend*sin(t*.83+ph*1.37);`)
   }
-  const materials={wall,lamp,glass,petal,shade,sway}
+  const materials={wall,lamp,glass,petal,shade,sway,drift}
   const up=new T.Vector3(0,1,0),d=new T.Vector3()
   const ay=new T.Vector3(),az=new T.Vector3(),ax=new T.Vector3(),basis=new T.Matrix4(),turn=new T.Quaternion()
   // Place a petal, leaf or ribbon whose length runs along dir and whose face looks toward face.
@@ -80,6 +111,8 @@ export function studio(root,clock){
     put(kind,col,x,y,z,wid,len,wid,turn,mat)
   }
   function put(kind,col,x,y,z,w,h,l,a=0,mat='wall'){
+    // Pick a stone shape from where it lies, so the same scene always matches.
+    if(kind==='rock')kind='rock'+Math.abs(Math.floor(x*7.3+z*13.1+y*3.7))%STONES
     const key=kind+mat
     let batch=batches.get(key)
     if(!batch)batches.set(key,batch={kind,mat,items:[]})
@@ -129,7 +162,7 @@ export function studio(root,clock){
   function finish(){
     const color=new T.Color()
     for(const {kind,mat,items} of batches.values()){
-      const mesh=new T.InstancedMesh(geo[kind],materials[mat],items.length)
+      const mesh=new T.InstancedMesh(geo[kind],kind.startsWith('rock')?grain[mat]??materials[mat]:materials[mat],items.length)
       items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.set(c))})
       root.add(mesh)
     }
