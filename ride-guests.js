@@ -41,30 +41,30 @@ export function createGuests(T,park,cycles) {
     layer.setColorAt(layer.count++,startColors.get(c));
   }
   // What a guest is feeling right now. Callers set it, person() turns it into a pose.
-  const feel={arms:0,armSide:0,grip:0,mouth:0,laugh:0,eyes:1,brow:0,pitch:0,yaw:0,roll:0,lift:0,wave:0,waveSide:1,smile:.6};
+  const feel={arms:0,armSide:0,grip:0,mouth:0,laugh:0,eyes:1,brow:0,pitch:0,yaw:0,roll:0,lift:0,wave:0,waveSide:1,smile:.6,hop:0,chat:0,holdR:0,holdL:0,push:0,gray:0};
   function calm(smile=.6) {
-    Object.assign(feel,{arms:0,armSide:0,grip:0,mouth:0,laugh:0,eyes:1,brow:0,pitch:0,yaw:0,roll:0,lift:0,wave:0,waveSide:1,smile});
+    Object.assign(feel,{arms:0,armSide:0,grip:0,mouth:0,laugh:0,eyes:1,brow:0,pitch:0,yaw:0,roll:0,lift:0,wave:0,waveSide:1,smile,hop:0,chat:0,holdR:0,holdL:0,push:0,gray:0});
   }
-  // Hand props: 1 phone, 2 drink, 3 cotton candy, 4 camera.
+  // Hand props: 1 phone, 2 drink, 3 cotton candy, 4 camera, 5 selfie phone, 6 cane.
   function propOf(id,kid) {
     if(kid)return 0;
     const p=rnd(id,14);
     return p<.12?1:p<.22?2:p<.3?3:p<.36?4:0;
   }
   function person(id,x,y,z,angle,size,gait,sit=0,kid=false,prop=0) {
-    const shirt=shirts[(id*7)%shirts.length],trouser=pants[(id*13)%5],tone=skin[id%5],hairColor=hair[floor(rnd(id,6)*hair.length)];
+    const shirt=shirts[(id*7)%shirts.length],trouser=pants[(id*13)%5],tone=skin[id%5],hairColor=feel.gray?hair[7]:hair[floor(rnd(id,6)*hair.length)];
     v.set(x,y,z).applyMatrix4(frame);
     const fine=detail&&hasCamera&&v.distanceToSquared(camLocal)<fineRange;
     const idle=sit?0:max(0,1-gait*3);
     const walk=sin(elapsed*7.65+id*.54)*gait;
-    const hipY=y+(.824*(1-sit)+abs(walk)*.036)*size;
+    const hipY=y+(.824*(1-sit)+abs(walk)*.036+feel.hop*abs(sin(elapsed*6+id))*.12)*size;
     const sway=idle*.025*sin(elapsed*.9+id)*size;
     basis.makeRotationY(angle);
     if(feel.roll){turn.makeRotationZ(feel.roll);basis.multiply(turn)}
     basis.scale(v.setScalar(size)).setPosition(x+sway*cos(angle),hipY,z-sway*sin(angle)).premultiply(frame);
 
     // Head turns around the neck: idle glances, looking up at a ride, bowing over a phone.
-    const phoneLook=prop===1?.4*(1-sit):0;
+    const phoneLook=prop===1?.4*(1-sit):prop===5?.15:0;
     const pitch=feel.pitch+.03*sin(elapsed*1.7+id)+phoneLook;
     const yaw=feel.yaw+(sit?0:.3*sin(elapsed*.55+id*1.7)*(.4+idle));
     headM.makeRotationY(yaw);
@@ -150,11 +150,17 @@ export function createGuests(T,park,cycles) {
       if(waving){
         a=mix(a,-2.75,feel.wave);b=mix(b,.5+.6*sin(elapsed*10+id),feel.wave);
       }
-      if(prop&&!sit&&!waving&&(sign===1||prop===4)){
-        const held=prop===1?[-.4,1.95]:prop===2?[-.5,1.45+.4*max(0,sin(elapsed*.7+id))]:prop===3?[-.5,.9]:[-1.0,2.1];
+      let az=sign*.04;
+      const link=sign===1?feel.holdR:feel.holdL,raised=feel.arms>.3&&(!feel.armSide||feel.armSide===sign);
+      if(feel.push&&!sit){a=-1.1;b=.35}
+      else if(feel.chat>0&&sign===1&&!sit){a=mix(a,-.7+.25*sin(elapsed*3+id),feel.chat);b=mix(b,1.3+.5*sin(elapsed*4.1+id),feel.chat)}
+      if(link&&!sit&&!raised&&!waving){a=-.1;b=.2;az=sign*link}
+      else if(prop&&!sit&&!waving&&(sign===1||prop===4)){
+        const held=prop===1?[-.4,1.95]:prop===2?[-.5,1.45+.4*max(0,sin(elapsed*.7+id))]:prop===3?[-.5,.9+.5*max(0,sin(elapsed*1.6+id))]
+          :prop===5?[-1.3,.25]:prop===6?[-.15,.1]:[-1.0,2.1];
         a=held[0];b=held[1];
       }
-      const fa=a-b,sx=sign*.254,az=sign*.04;
+      const fa=a-b,sx=sign*.254;
       const ey=.529-.27*cos(a),ez=-.27*sin(a),hy=ey-.275*cos(fa),hz=ez-.275*sin(fa);
       if(detail){
         limb(body,shirt,sx,(.529+ey)*.5,ez*.5,.14,.28,.16,a,az);
@@ -165,7 +171,8 @@ export function createGuests(T,park,cycles) {
     }
     if(fine&&prop&&!sit&&phoneHand){
       const [px,py,pz]=phoneHand;
-      if(prop===1)limb(body,0x2a2f3a,px,py+.03,pz+.05,.05,.095,.014);
+      if(prop===1||prop===5)limb(body,0x2a2f3a,px,py+.03,pz+.05,.05,.095,.014);
+      else if(prop===6)limb(body,0x7a5a3a,px,py-.36,pz+.02,.022,.82,.022);
       else if(prop===2){
         limb(body,[0xf7f3ea,0xd95561,0x76b8eb][id%3],px,py+.05,pz+.03,.065,.11,.065);
         limb(body,0xffffff,px,py+.11,pz+.03,.07,.02,.07);
@@ -310,22 +317,56 @@ export function createGuests(T,park,cycles) {
     const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
     return {curve,length:curve.getLength()};
   });
+  // Every walking party has a purpose. kind: 0 family, 1 couple, 2 friends who stop to chat
+  // and take a selfie, 3 grandparent with a grandchild, 4 kids running ahead of a parent,
+  // 5 photographer, 6 pair on the phone.
+  const partyKind=i=>[0,1,2,0,3,4,5,2,1,6][(i*7+3)%10];
   function roam(seconds,amount) {
     frame.identity();
     for(let i=0;i<amount;i++){
       const {curve,length}=routes[i%routes.length];
-      const speed=1.04+((i*11)%7)*.067;
-      const u=((seconds*speed/length+i*.61803)%2),reverse=u>=1,p=reverse?2-u:u;
+      const kind=partyKind(i),count=kind===5?1:kind===3?2:kind===1||kind===6?2:3;
+      // Parties that stop: the clock is held for a few seconds every so often.
+      const stops=kind===2||kind===5||kind===6;
+      const period=26+(i*5)%13,rest=stops?5+(i%3):0;
+      const phase=seconds%period,resting=stops&&phase>=period-rest;
+      const te=stops?Math.floor(seconds/period)*(period-rest)+Math.min(phase,period-rest):seconds;
+      const rest01=resting?smooth(min(phase-(period-rest),period-phase)/.8):0;
+      const speed=(1.04+((i*11)%7)*.067)*(kind===3?.62:1);
+      const u=((te*speed/length+i*.61803)%2),reverse=u>=1,p=reverse?2-u:u;
       const point=curve.getPointAt(p),tangent=curve.getTangentAt(p);
       const a=atan2(tangent.x,tangent.z)+(reverse?PI:0);
-      const family=i%3===0||i%5===1,count=family?3:2;
+      const gap=kind===0||kind===1||kind===3?.5:.69;
       for(let j=0;j<count;j++){
-        const side=(j-(count-1)*.5)*.69+(i%2?.43:-.63);
-        const ahead=.26*sin(seconds*.68+j*1.76+i);
+        const side=(j-(count-1)*.5)*gap+(i%2?.43:-.63);
+        const ahead=(kind===4&&j>0?.5+.5*sin(seconds*1.3+j):.26*sin(seconds*.68+j*1.76+i));
         const x=point.x+cos(a)*side+sin(a)*ahead,z=point.z-sin(a)*side+cos(a)*ahead;
-        const child=family&&j===1,id=i*3+j;
+        const child=(kind===0&&j===1)||(kind===3&&j===1)||(kind===4&&j>0),id=i*3+j;
         calm(.7);
-        person(id,x,point.y,z,a+.17*sin(seconds*.9+j+i),child?.67:.94+.064*j,1,0,child,propOf(id,child));
+        let prop=propOf(id,child),turn=0;
+        if(kind===0||kind===3){
+          // Hold hands in a row: the child takes both, the outer adults one each.
+          if(j===0)feel.holdL=.14;else if(j===1){feel.holdR=.14;feel.holdL=.14}else feel.holdR=.14;
+          if(kind===3&&j===0){feel.gray=1;prop=6}
+          if(kind===3)feel.smile=.9
+        }else if(kind===1){
+          if(j===0)feel.holdL=.12;else feel.holdR=.12;
+          feel.smile=.9;turn=(j?.3:-.3)*sin(seconds*.5+i)
+        }else if(kind===4){
+          if(child){feel.hop=1;feel.smile=1;feel.laugh=.5;prop=0}
+        }else if(kind===2){
+          prop=j===1?5:0;
+          if(rest01){feel.chat=rest01;feel.smile=1;feel.laugh=.6*rest01;turn=(j===1?0:j?-.8:.8)*rest01;if(j===1){feel.arms=rest01;feel.armSide=1}}
+        }else if(kind===5){
+          prop=4;
+          if(rest01){feel.yaw=0;feel.pitch=0}
+        }else if(kind===6){
+          prop=1;
+          if(rest01)feel.chat=0;
+          turn=-.25*rest01
+        }
+        const walking=1-rest01;
+        person(id,x,point.y,z,a+turn+.17*sin(seconds*.9+j+i)*walking,child?.67:.94+.064*j,walking,0,child,prop);
       }
     }
   }
