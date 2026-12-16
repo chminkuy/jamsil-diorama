@@ -1,9 +1,9 @@
-import {schoolDynamics} from './flocking.js?v=r95'
-import {capacity,visibleCount,layers} from './schools.js?v=r95'
-import {poolLight,shadows} from './water-light.js?v=r95'
-import {breathing,finishSkin} from './fish-detail.js?v=r95'
-import {modelNames, specimen} from './fish-models.js?v=r95'
-import {createSplash} from './splash.js?v=r95'
+import {schoolDynamics} from './flocking.js?v=r96'
+import {capacity,visibleCount,layers} from './schools.js?v=r96'
+import {poolLight,shadows} from './water-light.js?v=r96'
+import {breathing,finishSkin} from './fish-detail.js?v=r96'
+import {modelNames, specimen} from './fish-models.js?v=r96'
+import {createSplash} from './splash.js?v=r96'
 // Geometry is generated in metres. +X is the swimming direction (penguins stand on +Y).
 // One instanced draw per species; animation is evaluated in local space on the GPU.
 export const speciesNames=Object.freeze({

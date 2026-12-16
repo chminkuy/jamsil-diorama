@@ -3,7 +3,7 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r95'
+import {sign} from './indoor-kit.js?v=r96'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
@@ -154,7 +154,7 @@ export function createExtras(ir,{WELL,R,L,course}){
       f.ball(0x6b4a2a,x,h-.1,z,.25)
     }
     const fern=(x,z)=>{for(let k=0;k<6;k++){const t=k/6*tau;f.beam(0x4fae6a,[x,.1,z],[x+cos(t)*.9,.8,z+sin(t)*.9],.12,.28)}}
-    for(let i=0;i<9;i++){const x=-92+i*4.3+rnd(i)*1.5;if(x>-74&&x<-58)continue;palm(x,24.4+rnd(i+9)*1.4,4.6+rnd(i+3)*2);fern(x+1.6,24.0+rnd(i+5)*1.0)}
+    for(let i=0;i<9;i++){const x=-92+i*4.3+rnd(i)*1.5;if(x>-74&&x<-58)continue;palm(x,23.0+rnd(i+9)*.8,4.6+rnd(i+3)*2);fern(x+1.6,24.0+rnd(i+5)*1.0)}
     for(let i=0;i<6;i++){const x=-88+i*6+rnd(i+20)*2;f.ball(pick([0x8a8d92,0x6f7378,0xa4a7ac],i),x,.5,32.2,1.1+rnd(i)*.5,0,.8,.9)}
     // dinosaurs
     const brachio=(x,z,yaw)=>{
@@ -172,7 +172,7 @@ export function createExtras(ir,{WELL,R,L,course}){
       for(const z2 of [-.55,.55]){b.beam(d,[0,2.1,z2],[.2,.9,z2],.5,.4);b.box(0x3b3328,.5,.1,z2,1,.2,.5)}
       b.beam(c,[1.3,2.6,-.7],[1.8,2.3,-.7],.2,.2);b.beam(c,[1.3,2.6,.7],[1.8,2.3,.7],.2,.2)
       b.build();g.rotation.y=yaw;return g}
-    const dinos=[brachio(-47,24.2,0),trex(-80,24.6,PI),brachio(-36,24.4,.1)]
+    const dinos=[brachio(-34,24.0,0),trex(-82,24.2,PI),brachio(-21,24.4,.1)]
     motion.push(t=>{dinos[1].rotation.y=PI+.18*sin(t*.7);dinos[0].children[0]&&0})
     // egg nest
     f.tube(0x6b4a2a,-56,.2,24.2,1.1,.4,.9,14);for(let k=0;k<4;k++)f.ball(pick([0xf4ecd2,0xdfe9c4,0xf1d9b8],k),-56+.5*cos(k*1.6),.7,24.2+.5*sin(k*1.6),.34,0,.45,.34)
@@ -185,14 +185,33 @@ export function createExtras(ir,{WELL,R,L,course}){
     for(const x of [SX-3.2,SX+3.2])f.tube(0xe8c766,x,1.6,26.5,.08,2.2,.08,6)
     f.box(0xe8c766,SX,2.7,26.5,6.8,.2,.2);f.box(0xc8553d,SX,3.0,25.7,7,.12,2.4)
     f.box(0x8b5a2b,-68.4,.25,24.0,11,.5,2.6);f.box(0xd9c9a6,-68.4,.52,24.0,10.8,.04,2.4)
-    for(let x=-73.5;x<=-63;x+=1.5)for(const z of [22.8,25.0]){f.tube(0xb8bcc4,x,1.0,z,.05,1,.05,6);f.ball(0xf2c12e,x,1.55,z,.09,1)}
-    for(let x=-73.5;x<-63;x+=1.5)for(const z of [22.8,25.0])f.ball(0x7be04a,x+.75,1.45,z,.07,1)
-    const gate=(x,z,c)=>{for(const dz of [-1,1])f.box(c,x,1.6,z+dz,.22,3.2,.22);f.box(c,x,3.3,z,.3,.3,2.5)}
-    gate(-74.4,23.9,0x2f9c5a);gate(-60.8,25.9,0xc8453a)
+    // queue lanes: a north rail the whole way, a south rail only up to the boarding opening, so guests can step onto the platform
+    for(let x=-73.5;x<=-63;x+=1.5){f.tube(0xb8bcc4,x,1.0,22.8,.05,1,.05,6);f.ball(0xf2c12e,x,1.55,22.8,.09,1);if(x<-69.5){f.tube(0xb8bcc4,x,1.0,25.0,.05,1,.05,6);f.ball(0xf2c12e,x,1.55,25.0,.09,1)}}
+    for(let x=-73.5;x<-63;x+=1.5)f.ball(0x7be04a,x+.75,1.45,22.8,.07,1)
+    for(let x=-73.5;x<-69.5;x+=1.5)f.ball(0x7be04a,x+.75,1.45,25.0,.07,1)
+    // exit corridor: from the east end of the platform north to the plaza, with rails on both sides
+    f.box(0x8b5a2b,-61,.25,24.0,1.7,.5,5.6);f.box(0xd9c9a6,-61,.52,24.0,1.5,.04,5.4)
+    for(let z=22.6;z<=25.4;z+=1.4)for(const x of [-61.9,-60.1]){f.tube(0xb8bcc4,x,1.0,z,.05,1,.05,6);f.ball(0xf2c12e,x,1.55,z,.09,1)}
+    const gate=(x,z,c,along)=>{for(const d of [-1,1])f.box(c,along?x:x+d,1.6,along?z+d:z,.22,3.2,.22);f.box(c,x,3.3,z,along?.3:2.5,.3,along?2.5:.3)}
+    gate(-74.4,23.9,0x2f9c5a,true);gate(-61,21.9,0xc8453a,false)
     f.build()
-    const gl=new T.PlaneGeometry(1,1)
     sign(scene,'입구','후룸라이드 대기',1.9,-74.5,4.0,23.9,-PI/2,'#2f9c5a');sign(scene,'입구','후룸라이드 대기',1.9,-74.3,4.0,23.9,PI/2,'#2f9c5a')
-    sign(scene,'출구','후룸라이드',1.9,-60.9,4.0,25.9,PI/2,'#c8453a');sign(scene,'출구','후룸라이드',1.9,-60.7,4.0,25.9,-PI/2,'#c8453a')
+    sign(scene,'출구','후룸라이드',1.9,-61,4.0,21.8,PI,'#c8453a');sign(scene,'출구','후룸라이드',1.9,-61,4.0,22.0,0,'#c8453a')
+    // guests: queue shuffles forward, boarders step onto the docked boat, riders climb out and leave by the exit corridor
+    const person=k=>{const g=node(scene,0,0,0),b=builder(g,true);b.box(0x2b3a55,0,.16,0,.24,.32,.2);ir.guest(b,k+7,0,.16,0,1);b.build();g.scale.setScalar(1.5);g.visible=false;return g}
+    const FL=.54,wait=[-66.2,-65.2,-64.2]
+    const along=(pts,d)=>{let r=d;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(r<=l){const u=r/l;return [a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u,Math.atan2(-(c[1]-a[1]),c[0]-a[0])]}r-=l}return null}
+    const plen=pts=>{let l=0;for(let i=1;i<pts.length;i++)l+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return l}
+    const SP=1.3
+    const boarders=wait.map((x,k)=>({g:person(k),x,k,st:'wait',d:0,pts:null,pl:0}))
+    const leavers=[0,1,2].map(k=>({g:person(k+3),k,st:'off',d:0,pts:[[-65+(k-1)*.9,27.0],[-65+(k-1)*.9,25.9],[-61,25.9],[-61,21.2]],pl:0}))
+    leavers.forEach(w=>w.pl=plen(w.pts))
+    const queueFill=[0,1].map(k=>({g:person(k+6),k,st:'off',d:0,pts:null,pl:0}))
+    boarders.forEach(w=>{w.g.visible=true;w.g.position.set(w.x,FL,24.1);w.g.rotation.y=0})
+    const dockEvent=()=>{
+      boarders.forEach((w,k)=>{if(w.st==='wait'){w.st='board';w.d=-k*.5*SP;w.pts=[[w.x,24.1],[w.x,26.0],[w.x,26.9]];w.pl=plen(w.pts)}})
+      leavers.forEach((w,k)=>{w.st='go';w.d=-(1.0+k*.5)*SP;w.g.visible=false})
+    }
     // continuous loop: trough, chute, splash pool, U-turn, return channel, station, chain lift, top U-turn. The boats keep their size.
     const path=[],pt=(x,y,z)=>path.push([x,y,z])
     for(let x=-89;x<-62;x+=.5)pt(x,4.55,Z)
@@ -220,9 +239,16 @@ export function createExtras(ir,{WELL,R,L,course}){
         if(b.hold>0){b.hold-=dt;v=0}
         if(gap<5.6)v=0
         const ns=b.s+v*dt,u2=((ns%LEN)+LEN)%LEN,pu=u
-        if(v>0&&pu<stationS&&u2>=stationS&&u2-pu<5){b.s=stationS;b.hold=5}else b.s=ns
+        if(v>0&&pu<stationS&&u2>=stationS&&u2-pu<5){b.s=stationS;b.hold=5;dockEvent()}else b.s=ns
         at(b.s,b.g)
       })
+      for(const w of boarders){
+        if(w.st==='board'){w.d+=SP*dt;if(w.d>=0){const r=along(w.pts,Math.min(w.d,w.pl));if(r){w.g.position.set(r[0],FL+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2]}if(w.d>=w.pl){w.g.visible=false;w.st='tail';w.d=0;w.pts=[[-73.3,23.6],[w.x,24.1]];w.pl=plen(w.pts)}}}
+        else if(w.st==='tail'){w.d+=SP*.8*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],FL+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.st='wait';w.g.rotation.y=0}}}
+      }
+      for(const w of leavers){
+        if(w.st==='go'){w.d+=SP*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],(w.d<1.1?FL+.35*Math.sin(Math.min(1,w.d/1.1)*PI/2)*(w.d<.55?1:0):FL)+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.g.visible=false;w.st='off'}}}
+      }
     })
     const mist=Array.from({length:8},(_,k)=>{const m=new T.Mesh(new T.SphereGeometry(.5,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));scene.add(m);return m})
     motion.push(t=>mist.forEach((m,k)=>{const u=((t*.4+k/8)%1),a=k*.8;m.position.set(-52.4+1.6*cos(a)+u*.6,1+u*3,Z+1.6*sin(a));m.scale.setScalar(.5+u*1.1);m.material.opacity=.38*(1-u)}))

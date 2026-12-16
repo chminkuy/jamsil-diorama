@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r95'
+import {createKit} from './ride-kit.js?v=r96'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]

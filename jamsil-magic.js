@@ -1,4 +1,4 @@
-import { createRides } from './ride-park.js?v=r95';
+import { createRides } from './ride-park.js?v=r96';
 // Magic Island in local metres. Shorelines, bridge and monorail adapted from
 // © OpenStreetMap contributors, ODbL. Architectural details are illustrative.
 export function createIsland(THREE) {
