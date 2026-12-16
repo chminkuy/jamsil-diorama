@@ -1,8 +1,8 @@
-import {icon} from './icons.js?v=r67'
-import {visitorPlan} from './visitorplan.js?v=r67'
-import {booklet} from './booklet.js?v=r67'
-import {photo} from './aqua-photos.js?v=r67'
-import {latin,tanksOf,search} from './aqua-species.js?v=r67'
+import {icon} from './icons.js?v=r68'
+import {visitorPlan} from './visitorplan.js?v=r68'
+import {booklet} from './booklet.js?v=r68'
+import {photo} from './aqua-photos.js?v=r68'
+import {latin,tanksOf,search} from './aqua-species.js?v=r68'
 // Stop IDs are stable across floors. 16 and 19 share tanks with 2 and 10.
 // The dots are positioned relative to the public exhibition plan, not to scale.
 const route=[

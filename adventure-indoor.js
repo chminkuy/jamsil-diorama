@@ -7,9 +7,10 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r67'
-import {createIndoorRides} from './indoor-rides.js?v=r67'
-import {createExtras} from './indoor-extras.js?v=r67'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r68'
+import {createIndoorRides} from './indoor-rides.js?v=r68'
+import {createExtras} from './indoor-extras.js?v=r68'
+import {createVillage} from './indoor-village.js?v=r68'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -87,7 +88,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R})
+  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,WELL,vaultY})
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -149,13 +150,14 @@ export function createPark(mobile){
 
   // Shops along the outer wall on every floor.
   const fronts=[0xc8553d,0x2e86ab,0xf2a541,0x7b4b94,0x3f9c6b,0xe56b9f,0x4a6fa5,0xd9a05b]
+  const pastel=[0xf7c9b8,0xbfe0f2,0xfbe3a1,0xd9c6ee,0xc5e6c9,0xf8c7dc,0xc9d6f2,0xf2dcb0]
   for(let f=0;f<4;f++){
     const c=course(L,R-.55),y=FLOOR[f],h=f?4.4:5.3
     for(let s=4,k=0;s<c.total-4;s+=9.5,k++){
       c.at(s,at)
       const [x,z,hd]=at,nx=sin(hd),nz=-cos(hd)
       if(f===1&&abs(x+70)<9&&z<0)continue
-      const col=fronts[(k+f*3)%fronts.length]
+      const col=pastel[(k+f*3)%pastel.length]
       b.box(col,x,y+h/2,z,8.6,h,1.1,-hd)
       b.box(0xfff0cf,x+nx*.58,y+1.5,z+nz*.58,6.2,2.4,.08,-hd,'lamp')
       b.box(fronts[(k+f*3+3)%fronts.length],x+nx*.95,y+3.1,z+nz*.95,8,.22,1.3,-hd)
@@ -187,7 +189,7 @@ export function createPark(mobile){
   for(let k=-6;k<=6;k+=3)b.box(0xe8c766,-L-R+7.6,3.2,k,.2,6.4,.5)
   b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
   // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
-  ir.flumeSet(scene);ex.build(scene)
+  ir.flumeSet(scene);ex.build(scene);vg.build(scene)
   const logs=[0,1,2].map(k=>{const g=ir.logBoat(scene,k);return g})
   const flumeAt=(u,g)=>{
     // trough, then the chute, then the splash pool; shrinks out of sight at both ends
