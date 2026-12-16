@@ -4,7 +4,7 @@
 // numbers follow the official guide map. Local frame: x runs along the hall
 // (east +x), z across it (lake side +z, drawn downwards).
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r98'
+import {icon} from './icons.js?v=r99'
 
 const GUIDE='https://adventure.lotteworld.com/usage-guide/service/guide-map'
 const FLOORS=['1F','2F','3F','4F','B1']

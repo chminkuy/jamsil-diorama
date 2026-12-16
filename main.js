@@ -1,19 +1,19 @@
-import {population} from './schools.js?v=r98'
-import {visits} from './visit.js?v=r98'
-import {roads} from './roads.js?v=r98'
+import {population} from './schools.js?v=r99'
+import {visits} from './visit.js?v=r99'
+import {roads} from './roads.js?v=r99'
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r98'
-import {createTower} from './jamsil-landmark.js?v=r98'
-import {createAdventure} from './jamsil-adventure.js?v=r98'
-import {createIsland} from './jamsil-magic.js?v=r98'
-import {createStation} from './jamsil-station.js?v=r98'
-import {promenade} from './promenade.js?v=r98'
-import {createTraffic} from './jamsil-traffic.js?v=r98'
-import {walkers, lights} from './park-life.js?v=r98'
-import {environment} from './environment.js?v=r98'
-import {optics} from './optics.js?v=r98'
-import {weather} from './weather.js?v=r98'
-import {city} from './city.js?v=r98'
+import {icon} from './icons.js?v=r99'
+import {createTower} from './jamsil-landmark.js?v=r99'
+import {createAdventure} from './jamsil-adventure.js?v=r99'
+import {createIsland} from './jamsil-magic.js?v=r99'
+import {createStation} from './jamsil-station.js?v=r99'
+import {promenade} from './promenade.js?v=r99'
+import {createTraffic} from './jamsil-traffic.js?v=r99'
+import {walkers, lights} from './park-life.js?v=r99'
+import {environment} from './environment.js?v=r99'
+import {optics} from './optics.js?v=r99'
+import {weather} from './weather.js?v=r99'
+import {city} from './city.js?v=r99'
 
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const {min,max,sin,cos,PI,hypot,atan2}=Math
@@ -57,7 +57,7 @@ let buildingDetails,loadingFacades=false
 function loadNearby(){
   if(loadingFacades||camera.position.y>260)return
   loadingFacades=true
-  import('./jamsil-facades.js?v=r98').then(({createFacades})=>{
+  import('./jamsil-facades.js?v=r99').then(({createFacades})=>{
     buildingDetails=createFacades(T,scene,map)
     buildingDetails.setNight(town.night.value);buildingDetails.setSeason(season)
     changed=refresh=true

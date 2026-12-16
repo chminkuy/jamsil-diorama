@@ -61,7 +61,7 @@ export function createKit(T,night){
       parent.add(mesh);
       return mesh;
     }
-    return {box,ball,tube,beam,hoop,build,add};
+    return {box,ball,tube,beam,hoop,build,add,parent};
   }
   return {material,node,builder,gem,cube};
 }

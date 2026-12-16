@@ -1,7 +1,8 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r98'
+import {createKit} from './ride-kit.js?v=r99'
+import {createPeople} from './people-kit.js?v=r99'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -11,51 +12,35 @@ export function createIndoorRides(T){
   const {node,builder,cube,gem}=createKit(T,night)
   const pick=(a,k)=>a[Math.abs(k)%a.length]
 
-  // A seated or standing guest, drawn into builder `h` at world-ish (x,y,z), y = hip height.
+  // Every ride guest is now one of the Songpa-narut-gil strollers (people-kit.js): guest() only leaves an anchor
+  // on the moving node, and drawGuests() poses a seated, jointed figure at each anchor every frame.
+  const anchors=[]
+  let crowd=null
   function guest(h,k,x,y,z,sz=1,arms=false){
-    h.box(pick(SHIRT,k*3+1),x,y+.3*sz,z,.3*sz,.46*sz,.26*sz)
-    h.ball(pick(SKIN,k),x,y+.72*sz,z,.15*sz)
-    h.box(k%3?0x3a2a22:0x16120f,x,y+.8*sz,z-.02*sz,.3*sz,.1*sz,.3*sz)
-    if(arms)for(const s of [-1,1])h.beam(pick(SHIRT,k*3+1),[x,y+.45*sz,z+s*.15*sz],[x+.05*sz,y+.95*sz,z+s*.28*sz],.07*sz)
+    const s=sz*1.05,a=new T.Object3D()
+    a.position.set(x,y-.54*s,z);a.rotation.y=PI/2;a.scale.setScalar(s)
+    a.userData.k=k;a.userData.cheer=arms?(k%3===0?1:k%3===1?.7:.35):0;a.userData.small=sz<.65
+    h.parent.add(a);anchors.push(a)
   }
-
-  // A finer guest: hair or cap, shirt with sleeves, trousers, shoes and sometimes a backpack. Raised arms for ride seats.
-  const HAIR=[0x2a1d14,0x5a3a22,0x1c1c1c,0xc9a24a,0x7a3b22,0x8a8a8a],PANTS=[0x2b3a55,0x3a3f48,0x6b5a3c,0x2f5f7a,0x4a3b5e],SHOE=[0xf2f2f2,0x2b2b2b,0xc8453a]
-  function bodyParts(h,k,x,y,z,sz,seated,noLimbs){
-    const s=sz,sk=pick(SKIN,k),sh=pick(SHIRT,k*3+1),pa=pick(PANTS,k+2),hair=pick(HAIR,k*5+1),leg=seated?.0:.34*s
-    if(seated){h.box(pa,x+.12*s,y+.08*s,z-.09*s,.32*s,.12*s,.11*s);h.box(pa,x+.12*s,y+.08*s,z+.09*s,.32*s,.12*s,.11*s);h.box(pa,x+.3*s,y-.1*s,z-.09*s,.11*s,.3*s,.11*s);h.box(pa,x+.3*s,y-.1*s,z+.09*s,.11*s,.3*s,.11*s)}
-    else if(!noLimbs)for(const d of [-1,1]){h.box(pa,x,y+.17*s,z+d*.09*s,.11*s,.34*s,.11*s);h.box(pick(SHOE,k+d),x+.03*s,y+.03*s,z+d*.09*s,.17*s,.07*s,.12*s)}
-    const ty=y+leg+(seated?.1*s:0)
-    h.box(sh,x,ty+.23*s,z,.28*s,.46*s,.3*s)
-    h.box(0xffffff,x,ty+.47*s,z,.2*s,.04*s,.18*s)
-    h.ball(sk,x,ty+.6*s,z,.075*s)
-    h.ball(sk,x,ty+.74*s,z,.14*s)
-    h.ball(hair,x-.035*s,ty+.78*s,z,.14*s)
-    if(k%4===1)h.box(hair,x-.14*s,ty+.66*s,z,.07*s,.2*s,.08*s)
-    if(k%5===2){h.box(pick(SHIRT,k+4),x,ty+.88*s,z,.28*s,.07*s,.28*s);h.box(pick(SHIRT,k+4),x+.18*s,ty+.86*s,z,.14*s,.04*s,.2*s)}
-    if(k%3===0)h.box(pick(SHIRT,k+5),x-.18*s,ty+.28*s,z,.1*s,.3*s,.22*s)
-    return ty
-  }
-  function rider(h,k,x,y,z,sz=1){
-    const ty=bodyParts(h,k,x,y,z,sz,true),sh=pick(SHIRT,k*3+1),sk=pick(SKIN,k)
-    for(const d of [-1,1]){const up=(k+d)%2?1:.4;h.beam(sh,[x,ty+.42*sz,z+d*.17*sz],[x+.05*sz,ty+(.62+.34*up)*sz,z+d*(.26+.1*up)*sz],.08*sz);h.ball(sk,x+.05*sz,ty+(.66+.34*up)*sz,z+d*(.26+.1*up)*sz,.06*sz)}
-  }
-  // An animatable walker: legs and arms are their own nodes, so they swing while the guest moves.
-  function walker(scene,k){
-    const g=node(scene),b=builder(g,true);bodyParts(b,k,0,0,0,1,false,true);b.build()
-    const pa=pick(PANTS,k+2),sh=pick(SHIRT,k*3+1),sk=pick(SKIN,k),limbs={legs:[],arms:[]}
-    for(const d of [-1,1]){
-      const l=node(g,0,.34,d*.09),lb=builder(l,true);lb.box(pa,0,-.17,0,.11,.34,.11);lb.box(pick(SHOE,k+d),.03,-.31,0,.17,.07,.12);lb.build();limbs.legs.push(l)
-      const a=node(g,0,.76,d*.19),ab=builder(a,true);ab.box(sh,0,-.13,0,.08,.26,.08);ab.ball(sk,0,-.29,0,.05);ab.build();limbs.arms.push(a)
+  function attachGuests(scene){crowd=createPeople(scene,400)}
+  const mm=new T.Matrix4(),inv=new T.Matrix4(),sc=new T.Vector3(),qq=new T.Quaternion(),pp=new T.Vector3()
+  function drawGuests(t){
+    if(!crowd)return
+    crowd.parent.updateMatrixWorld()
+    inv.copy(crowd.parent.matrixWorld).invert()
+    crowd.begin()
+    for(const a of anchors){
+      let o=a,on=true
+      while(o){if(!o.visible){on=false;break}o=o.parent}
+      if(!on)continue
+      if(!a.userData.traits)a.userData.traits=Object.assign(crowd.make({mode:'sit',hat:a.userData.k%5===2,child:a.userData.small}),{cheer:a.userData.cheer})
+      const tr=a.userData.traits
+      a.updateWorldMatrix(true,false)
+      mm.copy(a.matrixWorld).decompose(pp,qq,sc);sc.multiplyScalar(tr.height)
+      mm.compose(pp,qq,sc).premultiply(inv)
+      crowd.draw(tr,t,mm,null)
     }
-    // phase: walking cycle; amp 0 = standing (a slight breathing sway)
-    g.pose=(ph,amp,t=0)=>{
-      const sw=Math.sin(ph)*.7*amp
-      limbs.legs[0].rotation.z=sw;limbs.legs[1].rotation.z=-sw
-      limbs.arms[0].rotation.z=-sw*.8+(amp?0:.03*Math.sin(t*1.7+k));limbs.arms[1].rotation.z=sw*.8
-      g.children[0].position.y=amp?.03*Math.abs(Math.sin(ph)):.008*Math.sin(t*1.7+k)
-    }
-    return g
+    crowd.end()
   }
 
   // ---------- Carousel (13) ----------
@@ -367,5 +352,5 @@ export function createIndoorRides(T){
     for(const z of [-.78,.78])b.box(0xfff3d6,0,.62,z,1.8,.06,.03,0,1)
     b.build();return g
   }
-  return {node,builder,carousel,cups,flumeSet,logBoat,monorailCar,balloon,coasterCar,night,guest,rider,walker}
+  return {node,builder,carousel,cups,flumeSet,logBoat,monorailCar,balloon,coasterCar,night,guest,attachGuests,drawGuests}
 }

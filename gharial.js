@@ -1,4 +1,4 @@
-import {studio,rng,tau} from './indoor-kit.js?v=r98'
+import {studio,rng,tau} from './indoor-kit.js?v=r99'
 
 // The long narrow rostrum, raised eyes and paired caudal crests share a
 // continuous local coordinate system. Both animals use one instanced mesh.

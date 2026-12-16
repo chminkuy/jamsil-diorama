@@ -7,13 +7,13 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r98'
-import {createIndoorRides} from './indoor-rides.js?v=r98'
-import {createExtras} from './indoor-extras.js?v=r98'
-import {createVillage} from './indoor-village.js?v=r98'
-import {createAttractions} from './indoor-attractions.js?v=r98'
-import {createCrowd} from './indoor-people.js?v=r98'
-import {createCarouselGuests} from './carousel-guests.js?v=r98'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r99'
+import {createIndoorRides} from './indoor-rides.js?v=r99'
+import {createExtras} from './indoor-extras.js?v=r99'
+import {createVillage} from './indoor-village.js?v=r99'
+import {createAttractions} from './indoor-attractions.js?v=r99'
+import {createCrowd} from './indoor-people.js?v=r99'
+import {createCarouselGuests} from './carousel-guests.js?v=r99'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -172,7 +172,7 @@ export function createPark(mobile){
   for(let k=-6;k<=6;k+=3)b.box(0xe8c766,-L-R+7.6,3.2,k,.2,6.4,.5)
   b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
   // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
-  ir.flumeSet(scene);ex.build(scene);vg.build(scene);at2.build(scene)
+  ir.flumeSet(scene);ex.build(scene);vg.build(scene);at2.build(scene);ir.attachGuests(scene)
   // Facades for the rides along the west end.
   function facade(x,z,face,base,roof,trim){
     b.box(base,x,3,z,10,6,5,face);b.box(trim,x,5.9,z,10.4,.4,5.4,face)
@@ -369,7 +369,7 @@ export function createPark(mobile){
   let last=0
   function update(i,elapsed,pose,auto){
     const t=performance.now()/1000,dt=last?min(.1,t-last):0;last=t
-    ex.update(t);at2.update(t)
+    ex.update(t);at2.update(t);ir.drawGuests(t)
     for(const g of glazing)g.visible=i!==TOP
     scene.fog.near=i===TOP?600:120;scene.fog.far=i===TOP?1200:360
     merryGuests.update(t)

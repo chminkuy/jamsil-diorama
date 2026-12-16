@@ -1,1 +1,1 @@
-{"version":"r98","commit":"c3a0e76","date":"2026-12-16","subject":"Flume: use the lake-walk figure (people-kit) for queue, boarding, exit and boat riders","dirty":false}
+{"version":"r99","commit":"22d60c8","date":"2026-12-16","subject":"Ride guests: render every ride's passengers with the lake-walk figure","dirty":false}

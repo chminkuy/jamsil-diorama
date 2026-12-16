@@ -130,7 +130,7 @@ export function createPeople(parent,budget=40){
   }
 
   return {
-    make,
+    make,parent,
     begin(){for(const m of items.children)m.count=0},
     // matrix: world matrix of the figure's foot point; walk: stride phase (null when standing)
     draw(a,seconds,matrix,walk=null){frame.copy(matrix);pose(a,seconds,walk)},
