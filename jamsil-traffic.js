@@ -1,4 +1,4 @@
-import {bridgeY} from './lake-bridge.js?v=r96'
+import {bridgeY} from './lake-bridge.js?v=r97'
 // Vehicle locations use the same road centre lines as the street texture.
 // The vehicles and their signal timing are illustrative.
 export function createTraffic(T, map) {

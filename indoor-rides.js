@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r96'
+import {createKit} from './ride-kit.js?v=r97'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -17,6 +17,45 @@ export function createIndoorRides(T){
     h.ball(pick(SKIN,k),x,y+.72*sz,z,.15*sz)
     h.box(k%3?0x3a2a22:0x16120f,x,y+.8*sz,z-.02*sz,.3*sz,.1*sz,.3*sz)
     if(arms)for(const s of [-1,1])h.beam(pick(SHIRT,k*3+1),[x,y+.45*sz,z+s*.15*sz],[x+.05*sz,y+.95*sz,z+s*.28*sz],.07*sz)
+  }
+
+  // A finer guest: hair or cap, shirt with sleeves, trousers, shoes and sometimes a backpack. Raised arms for ride seats.
+  const HAIR=[0x2a1d14,0x5a3a22,0x1c1c1c,0xc9a24a,0x7a3b22,0x8a8a8a],PANTS=[0x2b3a55,0x3a3f48,0x6b5a3c,0x2f5f7a,0x4a3b5e],SHOE=[0xf2f2f2,0x2b2b2b,0xc8453a]
+  function bodyParts(h,k,x,y,z,sz,seated,noLimbs){
+    const s=sz,sk=pick(SKIN,k),sh=pick(SHIRT,k*3+1),pa=pick(PANTS,k+2),hair=pick(HAIR,k*5+1),leg=seated?.0:.34*s
+    if(seated){h.box(pa,x+.12*s,y+.08*s,z-.09*s,.32*s,.12*s,.11*s);h.box(pa,x+.12*s,y+.08*s,z+.09*s,.32*s,.12*s,.11*s);h.box(pa,x+.3*s,y-.1*s,z-.09*s,.11*s,.3*s,.11*s);h.box(pa,x+.3*s,y-.1*s,z+.09*s,.11*s,.3*s,.11*s)}
+    else if(!noLimbs)for(const d of [-1,1]){h.box(pa,x,y+.17*s,z+d*.09*s,.11*s,.34*s,.11*s);h.box(pick(SHOE,k+d),x+.03*s,y+.03*s,z+d*.09*s,.17*s,.07*s,.12*s)}
+    const ty=y+leg+(seated?.1*s:0)
+    h.box(sh,x,ty+.23*s,z,.28*s,.46*s,.3*s)
+    h.box(0xffffff,x,ty+.47*s,z,.2*s,.04*s,.18*s)
+    h.ball(sk,x,ty+.6*s,z,.075*s)
+    h.ball(sk,x,ty+.74*s,z,.14*s)
+    h.ball(hair,x-.035*s,ty+.78*s,z,.14*s)
+    if(k%4===1)h.box(hair,x-.14*s,ty+.66*s,z,.07*s,.2*s,.08*s)
+    if(k%5===2){h.box(pick(SHIRT,k+4),x,ty+.88*s,z,.28*s,.07*s,.28*s);h.box(pick(SHIRT,k+4),x+.18*s,ty+.86*s,z,.14*s,.04*s,.2*s)}
+    if(k%3===0)h.box(pick(SHIRT,k+5),x-.18*s,ty+.28*s,z,.1*s,.3*s,.22*s)
+    return ty
+  }
+  function rider(h,k,x,y,z,sz=1){
+    const ty=bodyParts(h,k,x,y,z,sz,true),sh=pick(SHIRT,k*3+1),sk=pick(SKIN,k)
+    for(const d of [-1,1]){const up=(k+d)%2?1:.4;h.beam(sh,[x,ty+.42*sz,z+d*.17*sz],[x+.05*sz,ty+(.62+.34*up)*sz,z+d*(.26+.1*up)*sz],.08*sz);h.ball(sk,x+.05*sz,ty+(.66+.34*up)*sz,z+d*(.26+.1*up)*sz,.06*sz)}
+  }
+  // An animatable walker: legs and arms are their own nodes, so they swing while the guest moves.
+  function walker(scene,k){
+    const g=node(scene),b=builder(g,true);bodyParts(b,k,0,0,0,1,false,true);b.build()
+    const pa=pick(PANTS,k+2),sh=pick(SHIRT,k*3+1),sk=pick(SKIN,k),limbs={legs:[],arms:[]}
+    for(const d of [-1,1]){
+      const l=node(g,0,.34,d*.09),lb=builder(l,true);lb.box(pa,0,-.17,0,.11,.34,.11);lb.box(pick(SHOE,k+d),.03,-.31,0,.17,.07,.12);lb.build();limbs.legs.push(l)
+      const a=node(g,0,.76,d*.19),ab=builder(a,true);ab.box(sh,0,-.13,0,.08,.26,.08);ab.ball(sk,0,-.29,0,.05);ab.build();limbs.arms.push(a)
+    }
+    // phase: walking cycle; amp 0 = standing (a slight breathing sway)
+    g.pose=(ph,amp,t=0)=>{
+      const sw=Math.sin(ph)*.7*amp
+      limbs.legs[0].rotation.z=sw;limbs.legs[1].rotation.z=-sw
+      limbs.arms[0].rotation.z=-sw*.8+(amp?0:.03*Math.sin(t*1.7+k));limbs.arms[1].rotation.z=sw*.8
+      g.children[0].position.y=amp?.03*Math.abs(Math.sin(ph)):.008*Math.sin(t*1.7+k)
+    }
+    return g
   }
 
   // ---------- Carousel (13) ----------
@@ -268,7 +307,7 @@ export function createIndoorRides(T){
     const g=node(scene),b=builder(g,true),col=[0x3f8f9f,0xc8553d,0xe0a53a][k%3]
     b.box(0x6b3a1f,0,.2,0,3.2,.4,1.4);b.box(col,0,.55,0,3.0,.3,1.5);for(const sz of [-.77,.77]){b.box(0x3b7fd0,0,.5,sz,3.0,.07,.05);b.box(0xf4ecd2,0,.62,sz,3.0,.05,.05)};b.ball(col,1.7,.5,0,.5,.45,.75);b.box(0x4a2a14,-1.6,.5,0,.2,.6,1.5)
     for(const x of [-.9,0,.9])b.box(0xd7c19a,x,.8,0,.4,.1,1.3)
-    for(let q=0;q<3;q++)guest(b,k*3+q,-.9+q*.9,.85,0,.95,true)
+    for(let q=0;q<3;q++)rider(b,k*3+q+5,-1.0+q*.9,.82,0,.95)
     b.build();return g
   }
 
@@ -329,5 +368,5 @@ export function createIndoorRides(T){
     for(const z of [-.78,.78])b.box(0xfff3d6,0,.62,z,1.8,.06,.03,0,1)
     b.build();return g
   }
-  return {node,builder,carousel,cups,flumeSet,logBoat,monorailCar,balloon,coasterCar,night,guest}
+  return {node,builder,carousel,cups,flumeSet,logBoat,monorailCar,balloon,coasterCar,night,guest,rider,walker}
 }

@@ -1,6 +1,6 @@
 // B1. Two riverside habitats, based on Lotte World's October 2026 photo report.
 // Local dimensions and animal paths are illustrative. +Z is the public side.
-import {studio,rng,tau,sign} from './indoor-kit.js?v=r96'
+import {studio,rng,tau,sign} from './indoor-kit.js?v=r97'
 export function riverside(T,root,type){
   const cap=type===13,random=rng(1030+type),{sin,cos,PI,abs,sqrt,atan2,max,min}=Math
   const clock={value:0},{box,beam,ball,rod,put,blade,spray,cluster,finish}=studio(root,clock)

@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {rng} from './indoor-kit.js?v=r96'
+import {rng} from './indoor-kit.js?v=r97'
 
 // Metre coordinates stay relative to the tank when the gallery moves to the walking route.
 export const poolLight=`

@@ -3,7 +3,7 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r96'
+import {sign} from './indoor-kit.js?v=r97'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
@@ -198,7 +198,7 @@ export function createExtras(ir,{WELL,R,L,course}){
     sign(scene,'입구','후룸라이드 대기',1.9,-74.5,4.0,23.9,-PI/2,'#2f9c5a');sign(scene,'입구','후룸라이드 대기',1.9,-74.3,4.0,23.9,PI/2,'#2f9c5a')
     sign(scene,'출구','후룸라이드',1.9,-61,4.0,21.8,PI,'#c8453a');sign(scene,'출구','후룸라이드',1.9,-61,4.0,22.0,0,'#c8453a')
     // guests: queue shuffles forward, boarders step onto the docked boat, riders climb out and leave by the exit corridor
-    const person=k=>{const g=node(scene,0,0,0),b=builder(g,true);b.box(0x2b3a55,0,.16,0,.24,.32,.2);ir.guest(b,k+7,0,.16,0,1);b.build();g.scale.setScalar(1.5);g.visible=false;return g}
+    const person=k=>{const g=ir.walker(scene,k+7);g.scale.setScalar(1.5);g.visible=false;return g}
     const FL=.54,wait=[-66.2,-65.2,-64.2]
     const along=(pts,d)=>{let r=d;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(r<=l){const u=r/l;return [a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u,Math.atan2(-(c[1]-a[1]),c[0]-a[0])]}r-=l}return null}
     const plen=pts=>{let l=0;for(let i=1;i<pts.length;i++)l+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return l}
@@ -243,10 +243,12 @@ export function createExtras(ir,{WELL,R,L,course}){
         at(b.s,b.g)
       })
       for(const w of boarders){
+        w.g.pose(w.st==='wait'?0:w.d*7,w.st==='wait'?0:1,t)
         if(w.st==='board'){w.d+=SP*dt;if(w.d>=0){const r=along(w.pts,Math.min(w.d,w.pl));if(r){w.g.position.set(r[0],FL+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2]}if(w.d>=w.pl){w.g.visible=false;w.st='tail';w.d=0;w.pts=[[-73.3,23.6],[w.x,24.1]];w.pl=plen(w.pts)}}}
         else if(w.st==='tail'){w.d+=SP*.8*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],FL+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.st='wait';w.g.rotation.y=0}}}
       }
       for(const w of leavers){
+        w.g.pose(w.d*7,w.st==='go'?1:0,t)
         if(w.st==='go'){w.d+=SP*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],(w.d<1.1?FL+.35*Math.sin(Math.min(1,w.d/1.1)*PI/2)*(w.d<.55?1:0):FL)+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.g.visible=false;w.st='off'}}}
       }
     })
