@@ -7,12 +7,13 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r81'
-import {createIndoorRides} from './indoor-rides.js?v=r81'
-import {createExtras} from './indoor-extras.js?v=r81'
-import {createVillage} from './indoor-village.js?v=r81'
-import {createAttractions} from './indoor-attractions.js?v=r81'
-import {createCrowd} from './indoor-people.js?v=r81'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r82'
+import {createIndoorRides} from './indoor-rides.js?v=r82'
+import {createExtras} from './indoor-extras.js?v=r82'
+import {createVillage} from './indoor-village.js?v=r82'
+import {createAttractions} from './indoor-attractions.js?v=r82'
+import {createCrowd} from './indoor-people.js?v=r82'
+import {createCarouselGuests} from './carousel-guests.js?v=r82'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -269,7 +270,8 @@ export function createPark(mobile){
 
   // People: families, couples and friends strolling on 1F, skaters on the rink,
   // and visitors standing about on the galleries.
-  const crowd=createCrowd(scene,{random,capacity:mobile?190:420})
+  const crowd=createCrowd(scene,{random,capacity:(mobile?190:420)+60})
+  const merryGuests=createCarouselGuests({crowd,merry,cx:81,cz:0,random,mobile})
   const groups=[]
   for(let n=0,goal=mobile?60:140;n<goal;){
     const r=random()<.5?18.6+3*random():28.3+2.6*random()
@@ -380,8 +382,7 @@ export function createPark(mobile){
     ex.update(t);at2.update(t)
     for(const g of glazing)g.visible=i!==TOP
     scene.fog.near=i===TOP?600:120;scene.fog.far=i===TOP?1200:360
-    merry.spin.rotation.y=t*.42
-    merry.bob.forEach((g,k)=>g.position.y=.32*sin(t*2.1+k*PI))
+    merryGuests.update(t)
     cups.spin.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
     logs.forEach((g,k)=>flumeAt((((t*3-k*13.7)%41)+41)%41,g))
     floats.forEach((g,k)=>{parade.at(t*1.2-k*15,at);g.position.set(at[0],0,at[1]);g.rotation.y=-at[2]})

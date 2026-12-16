@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r81'
+import {createKit} from './ride-kit.js?v=r82'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -24,48 +24,73 @@ export function createIndoorRides(T){
   // gold poles, a blue-and-cream starred canopy under a gold rococo cornice with oval
   // mirrors, a blue onion spire, and a white wrought-iron fence with brass medallions.
   const GOLD=0xd9a931,GOLD2=0xf0cd62,BLUE=0x2f6fc4,CREAM=0xf6ecd2
+  // One smooth fibreglass horse, as in the photographs: every part is a rounded ellipsoid
+  // that overlaps its neighbours, so there are no boxy edges or sticking-out blocks.
+  const SPH=new T.SphereGeometry(1,12,8),qa=new T.Quaternion(),qb=new T.Quaternion(),UP=new T.Vector3(0,1,0),ZA=new T.Vector3(0,0,1)
+  const COATS=[0xfdfcf8,0xf6efe0,0xfbe6ea,0xe6f1fa,0xf7ecc8,0xe9e6df]
+  const BLANKET=[0xe8552a,0x1f4aa0,0xd23a2e,0x1f8f7a,0x7a3fa0,0xe89a22]
+  const MANES=[0xe9c46a,0xf2e9d0,0xf08aa8,0x6fb0e0,0xd9a931,0xffffff]
   function horse(h,px,py,pz,th,coat,saddle,sz,k){
     const c=cos(th),s=sin(th)
     const P=(dx,dy,dz)=>[px+(dx*c+dz*s)*sz,py+dy*sz,pz+(-dx*s+dz*c)*sz]
-    const at=(dx,dy,dz,w,hh,d,col,l=0)=>{const p=P(dx,dy,dz);h.box(col,p[0],p[1],p[2],w*sz,hh*sz,d*sz,th,l)}
-    const ball=(dx,dy,dz,r,col,l=0,hh=r,dd=r)=>{const p=P(dx,dy,dz);h.ball(col,p[0],p[1],p[2],r*sz,l,hh*sz,dd*sz)}
-    const mane=k%3===0?0xe9c46a:0xf2e9d0
-    // body, barrel, rump and chest
-    at(0,0,0,1.25,.52,.46,coat);at(-.55,.04,0,.5,.5,.44,coat);at(.52,.08,0,.5,.58,.46,coat)
-    ball(0,.02,0,.46,coat,0,.3,.3);ball(-.62,.08,0,.3,coat,0,.28,.26)
-    // neck, head, muzzle, nostril and eye
-    h.beam(coat,P(.55,.2,0),P(.92,.72,0),.26*sz)
-    at(1.02,.78,0,.5,.26,.22,coat);at(1.28,.72,0,.2,.2,.18,0xefe3d4);ball(1.36,.7,.07,.025,0x3a2a22);ball(1.36,.7,-.07,.025,0x3a2a22)
-    ball(1.1,.86,.1,.035,0x2a1a12);ball(1.1,.86,-.1,.035,0x2a1a12)
-    for(const dz of [-.08,.08]){const p=P(.85,1.0,dz*2);h.box(coat,p[0],p[1],p[2],.08*sz,.16*sz,.06*sz,th)}
-    // bridle: gold nose band, brow band, red rosettes, reins
-    at(1.24,.76,0,.07,.2,.25,GOLD);at(.96,.86,0,.06,.06,.26,GOLD2,1);ball(1.02,.82,.13,.05,0xe0452f);ball(1.02,.82,-.13,.05,0xe0452f)
-    h.beam(0xd13a2a,P(1.12,.8,.12),P(.7,.62,.1),.025*sz);h.beam(0xd13a2a,P(1.12,.8,-.12),P(.7,.62,-.1),.025*sz)
-    // mane and tail, gold-tinted for some
-    h.beam(mane,P(.45,.4,0),P(.82,.9,0),.12*sz,.07*sz);h.beam(mane,P(-.62,.25,0),P(-.9,-.4,0),.14*sz,.08*sz)
-    h.beam(mane,P(.6,.62,0),P(.9,.88,0),.1*sz,.1*sz)
-    // legs with hooves
-    for(const [dx,dz] of [[.46,-.17],[.46,.17],[-.46,-.17],[-.46,.17]]){
-      const a=P(dx,-.2,dz),b2=P(dx+(dx>0?.08:-.1),-.88,dz);h.beam(coat,a,b2,.1*sz);h.box(0x3a2a22,b2[0],b2[1]-.03,b2[2],.14*sz,.07*sz,.12*sz,th)
+    // E: ellipsoid centred at local (dx,dy,dz) with semi-axes rx,ry,rz; its long axis tilted by `tilt` in the side view
+    const E=(dx,dy,dz,rx,ry,rz,col,tilt=0,l=0)=>{
+      const p=P(dx,dy,dz);qa.setFromAxisAngle(UP,th);qb.setFromAxisAngle(ZA,tilt)
+      h.add(SPH,col,p[0],p[1],p[2],rx*sz,ry*sz,rz*sz,qa.clone().multiply(qb),l)
     }
-    // saddle blanket, saddle, pommel and the blue chest strap with gold edging
-    at(0,.3,0,.6,.1,.6,saddle);at(0,.26,0,.62,.04,.62,GOLD);at(.15,.36,0,.16,.12,.58,GOLD2,1);at(-.2,.34,0,.14,.1,.58,GOLD)
-    at(.5,.14,0,.08,.5,.5,0x1f3f8f);at(.5,.38,0,.1,.04,.5,GOLD2,1);at(.5,-.1,0,.1,.04,.5,GOLD2,1)
-    ball(.52,.14,.26,.06,GOLD2,1);ball(.52,.14,-.26,.06,GOLD2,1)
-    // tassels hanging from the blanket
-    for(const dz of [-.3,0,.3])at(0,.2,dz,.04,.12,.04,GOLD)
-    if(k%4===0){const p=P(0,.55,0);guest(h,k,p[0],p[1],p[2],.8*sz)}
+    // S: a tapered limb between two side-view points
+    const S=(x1,y1,x2,y2,dz,r,col)=>{
+      const L=Math.hypot(x2-x1,y2-y1);E((x1+x2)/2,(y1+y2)/2,dz,L/2+r*1.15,r,r,col,Math.atan2(y2-y1,x2-x1))
+    }
+    const mane=MANES[(k*5+(k>>2))%6],blanket=BLANKET[(k*3+(k>>1))%6],trim=k%5===2?0xd23a2e:GOLD
+    // barrel, chest and rump
+    E(0,0,0,.64,.35,.3,coat);E(.42,.1,0,.33,.37,.29,coat);E(-.45,.06,0,.32,.35,.29,coat)
+    // neck, head, muzzle and ears
+    E(.72,.52,0,.34,.16,.15,coat,1.0);E(1.1,.8,0,.31,.125,.115,coat,-.55);E(1.27,.67,0,.1,.095,.09,0xf1e6d6)
+    for(const z of [-.06,.06])E(.97,1.0,z,.035,.09,.03,coat,.25)
+    for(const z of [-.1,.1])E(1.14,.84,z,.032,.032,.02,0x2a1a12)
+    // mane along the crest, forelock and a flowing tail
+    for(const [x,y,w] of [[.55,.55,.1],[.64,.7,.095],[.74,.84,.09],[.85,.95,.085]])E(x-.07,y,0,w,w*1.1,.05,mane)
+    E(.98,1.01,0,.05,.09,.045,mane,.9)
+    E(-.74,.04,0,.1,.17,.08,mane,-.5);E(-.86,-.24,0,.08,.2,.07,mane,-1.3);E(-.9,-.55,0,.07,.18,.06,mane,-1.5)
+    // legs: the near front leg is lifted, as the horses canter on the poles
+    for(const z of [-.17,.17]){
+      S(-.42,-.05,-.5,-.45,z,.14,coat);S(-.5,-.45,-.4,-.84,z,.085,coat);E(-.38,-.9,z,.075,.04,.075,0x6b4a2a)
+    }
+    S(.45,-.05,.5,-.5,-.17,.125,coat);S(.5,-.5,.44,-.86,-.17,.08,coat);E(.43,-.92,-.17,.075,.04,.075,0x6b4a2a)
+    S(.45,-.05,.72,-.3,.17,.125,coat);S(.72,-.3,.6,-.62,.17,.08,coat);E(.58,-.68,.17,.075,.04,.075,0x6b4a2a)
+    // saddle blanket with gold edge, saddle, pommel and the blue chest strap
+    E(0,.25,0,.36,.09,.22,trim);E(0,.27,0,.34,.085,.21,blanket);E(-.1,.35,0,.2,.05,.16,0xa8552a);E(.22,.37,0,.07,.08,.08,GOLD2)
+    E(.43,.08,0,.06,.3,.29,0x1f4aa0)
+    // bridle: gold nose band and brow band, red rosettes, thin reins
+    E(1.2,.71,0,.045,.11,.1,GOLD);E(1.04,.9,0,.03,.1,.12,GOLD2)
+    for(const z of [-.12,.12])E(1.04,.88,z,.05,.05,.03,0xe0452f)
+    h.beam(0xd13a2a,P(1.14,.78,.11),P(.62,.68,.1),.022*sz);h.beam(0xd13a2a,P(1.14,.78,-.11),P(.62,.68,-.1),.022*sz)
   }
   function carousel(scene,x,z){
     const root=node(scene,x,0,z),fixed=builder(root,true)
     // plinth and a white wrought-iron fence with a gold rail, scrolls and brass medallions
     fixed.tube(0x7a5a38,0,.1,0,9.9,.2,9.9,48);fixed.tube(0xb89560,0,.28,0,9.4,.16,9.4,48)
-    fixed.hoop(GOLD,9.95,1.12,.05,0,96);fixed.hoop(0xf7f4ee,9.95,.32,.04,0,96);fixed.hoop(0xf7f4ee,9.95,.9,.025,0,96)
+    // fence: rails and posts all round, with a gap at angle 0 for the gate
+    const GAP=.14
     for(let k=0;k<96;k++){
-      const a=k/96*tau,X=9.95*cos(a),Z=9.95*sin(a)
+      const a=k/96*tau,a2=(k+1)/96*tau,X=9.95*cos(a),Z=9.95*sin(a),X2=9.95*cos(a2),Z2=9.95*sin(a2)
+      if(a<GAP||a2>tau-GAP)continue
+      for(const [col,y,w] of [[GOLD,1.12,.05],[0xf7f4ee,.32,.04],[0xf7f4ee,.9,.025]])fixed.beam(col,[X,y,Z],[X2,y,Z2],w)
       fixed.tube(0xf7f4ee,X,.7,Z,.022,.78,.022,4)
       if(k%2===0)fixed.ball(0xf7f4ee,X,.62,Z,.055,0,.09,.055)        // scroll
       if(k%6===0)fixed.tube(GOLD,X,1.06,Z,.07,.2,.04,6)
+    }
+    for(const sg of [-1,1]){const a=sg*.2,X=9.95*cos(a),Z=9.95*sin(a);fixed.tube(GOLD,X,.7,Z,.1,1.4,.09,10);fixed.ball(GOLD2,X,1.46,Z,.14,1)}
+    // circular queue lane outside the fence: brass stanchions and red velvet rope, winding round from the gate
+    for(const R of [10.75,12.65]){
+      let prev=null
+      for(let a=.16;a<=2.95;a+=.12){
+        const X=R*cos(a),Z=R*sin(a)
+        fixed.tube(GOLD,X,.45,Z,.045,.9,.05,8);fixed.tube(0x6b4a2a,X,.03,Z,.13,.06,.13,10);fixed.ball(GOLD2,X,.93,Z,.07,0)
+        if(prev)fixed.beam(0xb3222f,[prev[0],.82,prev[1]],[X,.78,Z],.035)
+        prev=[X,Z]
+      }
     }
     for(let k=0;k<12;k++){const a=(k+.5)/12*tau;fixed.tube(GOLD2,10.0*cos(a),.64,10.0*sin(a),.17,.04,.17,16)}
     for(let k=0;k<5;k++)fixed.tube(0xd7c19a,10.3,.07+k*.05,0,.1,.14+k*.06,.1,4)
@@ -137,15 +162,16 @@ export function createIndoorRides(T){
     }
     const bob=[node(spin,0,0,0),node(spin,0,0,0)],hb=[builder(bob[0],true),builder(bob[1],true)]
     const coats=[0xfdfcf8,0xfdfcf8,0xf5f0e6,0xfdfcf8,0xe9e6df],saddles=[0xe8552a,0x1f4aa0,0xd23a2e,0x2f6fc4]
-    let n=0
+    let n=0;const seats=[]
     for(const [r,cnt,y0,sz] of [[7.3,16,2.5,1.15],[5.5,12,2.3,1.05],[3.7,8,2.1,.95]])for(let k=0;k<cnt;k++){
       const a=(k+(r===5.5?.5:0))/cnt*tau,px=r*cos(a),pz=r*sin(a)
-      s.tube(GOLD,px,3.35,pz,.06,6.2,.06,6);s.tube(GOLD2,px,y0+1.2,pz,.085,.9,.085,6)  // wrapped band on the pole
+      s.tube(GOLD,px,3.35,pz,.06,6.2,.06,6);s.tube(0xa8742f,px,y0+1.2,pz,.085,.9,.085,6)  // brown leather wrap on the gold pole
       s.ball(GOLD2,px,6.5,pz,.1,1)
-      horse(hb[k%2],px,y0,pz,-(a+PI/2),coats[(k+n)%5],saddles[(k+n)%4],sz,k+n)
+      seats.push({a,r,y0,sz,g:k%2})
+      horse(hb[k%2],px,y0,pz,-(a+PI/2),COATS[(k*7+n+(k>>2))%6],0,sz,k+n)
     }
     s.build();hb[0].build();hb[1].build()
-    return {root,spin,bob}
+    return {root,spin,bob,seats}
   }
 
   // ---------- Spinning baskets (9) ----------

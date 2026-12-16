@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {rng,tau} from './indoor-kit.js?v=r81'
+import {rng,tau} from './indoor-kit.js?v=r82'
 
 // One indexed surface for the undulating plates and anemones in each tank.
 export function colonies(group,studio,room,time,mobile){

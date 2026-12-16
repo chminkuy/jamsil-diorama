@@ -74,13 +74,13 @@ export function createCrowd(scene,{random,capacity}){
     const walk=gait===1,skate=gait===2,photo=gait===3
     const ph=a.phase+t*(walk?6.02*a.pace:skate?1.5:1)/(kid?.8:1)
     const stride=walk?sin(ph):skate?.55*sin(ph):0
-    const hips=.837-(walk?.036*stride*stride:skate?.1:0)
+    const hips=a.sit?.52:.837-(walk?.036*stride*stride:skate?.1:0)
     const slope=skate?.24:walk?.013:.0
     const y=hips+.478,z=.49*slope
     const girth=.206
     const turn=photo?.06*sin(t*.7):.5*sin(t*.4+a.phase)*.2
     const face=y+.247
-    part(contact,null,0,.012,0,.295,1,.44)
+    if(!a.sit)part(contact,null,0,.012,0,.295,1,.44)
     // torso, hips and neck
     part(tube,top,0,hips+.218,z*.5,girth,.54,girth*.73,slope)
     part(mid?ball:small,top,0,y-.071,z,girth,.134,.137)
@@ -118,8 +118,8 @@ export function createCrowd(scene,{random,capacity}){
     // legs and arms
     for(const s of [-1,1]){
       const swing=s*stride
-      const footZ=(skate?.3:.296)*swing,rise=walk?max(0,s*cos(ph))*.11:0
-      const footY=.064+rise,dx=(skate?.14:.099)*s
+      const footZ=a.sit?.34:(skate?.3:.296)*swing,rise=walk?max(0,s*cos(ph))*.11:0
+      const footY=a.sit?.12:.064+rise,dx=(skate?.14:.099)*s
       const drop=hips-footY
       const bend=sqrt(max(.0002,.411*.411-(drop*drop+footZ*footZ)*.25))
       const kneeY=(hips+footY)*.5+bend*footZ/.80
@@ -167,6 +167,7 @@ export function createCrowd(scene,{random,capacity}){
   function update(t,pose,boost=1){
     for(const m of meshes)m.count=0
     for(const a of people){
+      if(a.hide)continue
       const d=hypot(a.x-pose.x,a.y-pose.y,a.z-pose.z)
       if(d>260)continue
       frame.makeRotationY(a.rot).scale(scale.setScalar(a.size*boost)).setPosition(a.x,a.y,a.z)
