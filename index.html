@@ -7,7 +7,7 @@
 <title>잠실 · 타워와 호수</title>
 <meta name="description" content="잠실을 사계절과 시간에 따라 둘러보는 3D 디오라마. 매직아일랜드 기구를 보고 서울스카이에 오르거나, 아쿠아리움의 생물을 가까이서 관찰해 보세요.">
 <link rel="preload" href="./assets/jamsil-text.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./style.css?v=r70">
+<link rel="stylesheet" href="./style.css?v=r71">
 <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
 <link rel="modulepreload" href="./assets/three.core.min.js">
 <link rel="modulepreload" href="./assets/three.module.min.js">
@@ -55,6 +55,7 @@
  <button id="walkLabel" aria-label="진행 방향으로 시선 돌리기"></button>
 </div>
 <button id="backWalk" hidden data-icon="walk">걷기 계속</button>
+<button id="toTop" hidden data-icon="map">위에서 보기</button>
 <button id="endFollow" hidden></button>
 <div id="observe" class="glass" hidden role="group" aria-label="관찰 모드">
  <button id="obsPrev" aria-label="이전 생물" title="같은 수조의 이전 생물">‹</button>
@@ -201,5 +202,5 @@ fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject())
   at('buildDate').textContent=v.date
 }).catch(()=>{document.getElementById('buildVersion').textContent='로컬 개발본 (버전 정보 없음)'})
 </script>
-<script type="module" src="./main.js?v=r70"></script>
+<script type="module" src="./main.js?v=r71"></script>
 </body></html>

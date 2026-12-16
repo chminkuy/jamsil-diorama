@@ -422,7 +422,7 @@ h1{position:relative;isolation:isolate}
 /* First-person aquarium controls */
 #walkingUI{display:none}
 .strolling #walkingUI{display:block}
-#joystick,#steer,#lookAhead,#walkLabel,#getGuide,#backWalk{position:absolute;touch-action:none}
+#joystick,#steer,#lookAhead,#walkLabel,#getGuide,#backWalk,#toTop{position:absolute;touch-action:none}
 #joystick{--size:134px;left:max(22px,env(safe-area-inset-left));bottom:max(49px,calc(env(safe-area-inset-bottom) + 44px));width:var(--size);height:var(--size);border-radius:50%;cursor:grab;background:radial-gradient(circle,#d8eefa2e 27%,#00183159 28%,#07204283 68%,#d6fdff4c 69%);box-shadow:0 4px 18px #0312223d,inset 0 0 0 2px #fff9;display:grid;place-items:center;-webkit-user-select:none}
 #joystick b{display:block;width:43%;height:43%;border-radius:50%;background:radial-gradient(circle at 38% 26%,white,#e1fbff 55%,#a3c9db);box-shadow:0 4px 16px #001b3299,inset 0 0 0 2px white;transition:transform .12s;pointer-events:none}
 #joystick.held{cursor:grabbing;box-shadow:inset 0 0 0 2px #96fcfb,0 0 0 6px #25cfd431}
@@ -432,7 +432,7 @@ h1{position:relative;isolation:isolate}
 #joystick i:nth-child(2){right:11%;transform:rotate(45deg)}
 #joystick i:nth-child(3){bottom:11%;transform:rotate(135deg)}
 #joystick i:nth-child(4){left:11%;transform:rotate(225deg)}
-#walkLabel,#steer,#backWalk{color:white;border-radius:20px;background:#06263dce;box-shadow:0 2px 8px #05204130;font-size:.875rem;letter-spacing:-.015em}
+#walkLabel,#steer,#backWalk,#toTop{color:white;border-radius:20px;background:#06263dce;box-shadow:0 2px 8px #05204130;font-size:.875rem;letter-spacing:-.015em}
 #steer{left:max(34px,calc(env(safe-area-inset-left) + 12px));bottom:max(10px,calc(env(safe-area-inset-bottom) + 6px));height:34px;width:110px}
 #steer[aria-pressed=true]{background:#064e5bec}
 #walkLabel{left:50%;transform:translateX(-50%);top:calc(var(--margin) + 53px);padding:8px 15px;gap:6px}
@@ -441,7 +441,9 @@ h1{position:relative;isolation:isolate}
 #lookAhead{right:var(--pad);bottom:calc(var(--margin) + 66px)}
 #getGuide{z-index:2;transform:translate(-50%,0);background:#fff8e7;color:#423329;border:2px solid #ffcd74;font-size:1rem;border-radius:23px;padding:10px 17px;box-shadow:0 4px 16px #03173558}
 #getGuide:before{position:absolute;content:'';top:-10px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom:9px solid #ffcd74}
-#backWalk{bottom:calc(var(--bottom,var(--margin)) + 69px);left:50%;transform:translateX(-50%);padding:10px 17px}
+#backWalk,#toTop{bottom:calc(var(--bottom,var(--margin)) + 69px);left:50%;transform:translateX(-50%);padding:10px 17px}
+.parkwalk :is(#steer,#lookAhead,#walkLabel,#walkMap){display:none}
+.parkwalk #joystick{left:auto;right:max(22px,env(safe-area-inset-right))}
 .aquatic:has(#guidePanel:not([hidden])) :is(#walkingUI,#getGuide,#endFollow,#backWalk,#observe){visibility:hidden}
 #openPlan,.openPaper{color:#166285}
 .openPaper{width:100%;background:#e0eef6;border-radius:15px;margin:1px 0 8px;min-height:40px;font-size:.9rem}

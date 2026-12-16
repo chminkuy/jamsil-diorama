@@ -7,11 +7,11 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r70'
-import {createIndoorRides} from './indoor-rides.js?v=r70'
-import {createExtras} from './indoor-extras.js?v=r70'
-import {createVillage} from './indoor-village.js?v=r70'
-import {createCrowd} from './indoor-people.js?v=r70'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r71'
+import {createIndoorRides} from './indoor-rides.js?v=r71'
+import {createExtras} from './indoor-extras.js?v=r71'
+import {createVillage} from './indoor-village.js?v=r71'
+import {createCrowd} from './indoor-people.js?v=r71'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall

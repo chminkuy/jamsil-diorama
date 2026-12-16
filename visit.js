@@ -1,5 +1,6 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r70'
+import {icon} from './icons.js?v=r71'
+import {stick} from './joystick.js?v=r71'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
@@ -16,6 +17,11 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   const back=$('#backWalk'),tracking=$('#endFollow')
   const walking=()=>place==='aqua'&&model.walk.active
   let returnPose=null
+  // Eye level in the park: the same thumb stick as the aquarium walk, plus a way back up.
+  const toTop=$('#toTop'),pad=stick(()=>{if(place==='park')manual()},()=>place==='park'&&room!==model.top)
+  icon(toTop,'map')
+  const strolls=i=>place==='park'&&i!==model.top
+  toTop.onclick=()=>select(model.top)
   function changeTitle(i){
     room=i;guide.opened(i)
     $('#visitTitle').textContent=stops.aqua[i][0]
@@ -78,8 +84,9 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   function select(i,run=false){
     stopFollow()
     paused=false;room=i;elapsed=0;hintUntil=place==='park'&&i===model.top?1e9:run&&(place==='sky'?i===1:i===0||i===7)?4.25:0;step=tap=null
-    pointers.clear();keys.clear()
+    pointers.clear();keys.clear();pad.release()
     setAuto(run)
+    document.body.classList.toggle('strolling',strolls(i));document.body.classList.toggle('parkwalk',strolls(i));toTop.hidden=!strolls(i)
     if(place==='aqua'){
       model.walk.reset()
       if(sequence.includes(i)){
@@ -99,7 +106,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       for(const [n,b] of [...controls.children].entries())b.setAttribute('aria-pressed',n===i)
       const current=controls.children[i]
       controls.scrollLeft=current.offsetLeft-controls.clientWidth*.5+current.clientWidth*.5
-      message(place==='sky'&&i===0?'스카이셔틀':place==='park'&&i===model.top?'위에서 본 어드벤처 · 보고 싶은 곳을 눌러 내려가 보세요':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',place==='sky'&&!i)
+      message(place==='sky'&&i===0?'스카이셔틀':place==='park'&&i===model.top?'위에서 본 어드벤처 · 보고 싶은 곳을 눌러 내려가 보세요':place==='park'?'조이스틱으로 걷고, 드래그로 둘러보세요':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',place==='sky'&&!i)
     }
     $('#visitTitle').textContent=stops[place][i][0]
     fade.hidden=false
@@ -111,8 +118,8 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').hidden=true
     if(!place)return
     stopFollow();guide?.active(false);model.active(false)
-    back.hidden=true;returnPose=null
-    document.body.classList.remove('inside','aquatic')
+    back.hidden=true;returnPose=null;toTop.hidden=true;pad.release()
+    document.body.classList.remove('inside','aquatic','strolling','parkwalk')
     controls.hidden=bar.hidden=hint.hidden=fade.hidden=true
     parkMap?.hide()
     place='';pointers.clear();keys.clear();step=tap=null;prev=0
@@ -126,7 +133,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').textContent=({sky:'서울스카이',aqua:'아쿠아리움',park:'롯데월드 어드벤처'})[which]+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r70'):which==='park'?import('./adventure-indoor.js?v=r70'):import('./aquarium.js?v=r70'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r71'):which==='park'?import('./adventure-indoor.js?v=r71'):import('./aquarium.js?v=r71'))
         if(id!==request)return
         if(which!=='sky')stops[which]=mod.stops
         memory[which]=which==='sky'?mod.createSky(scene,tower):which==='park'?mod.createPark(mobile):mod.createAqua(mobile)
@@ -159,7 +166,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       button.onclick=()=>select(i,!i&&place!=='park')
       controls.append(button)
     }
-    if(which==='park'){parkMap??=(await import('./park-map.js?v=r70')).createParkMap(model.scene);if(id!==request)return;parkMap.show()}
+    if(which==='park'){parkMap??=(await import('./park-map.js?v=r71')).createParkMap(model.scene);if(id!==request)return;parkMap.show()}
     select(first,which==='sky')
   }
   $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua');$('#park').onclick=()=>enter('park')
@@ -351,6 +358,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       turn(250*dt*(val('ArrowLeft')-val('ArrowRight')),250*dt*(val('ArrowUp')-val('ArrowDown')))
       stride((val('KeyD')-val('KeyA'))*dt*2.5,(val('KeyW')-val('KeyS'))*dt*2.5)
     }
+    if(place==='park'&&room!==model.top&&(pad.v.x||pad.v.y)){step=null;stride(pad.v.x*dt*3.2,pad.v.y*dt*3.2)}
     if(step){
       const k=smoothstep(elapsed-step.t,0,.79)
       pose.x=lerp(step.x,step.target.x,k);pose.z=lerp(step.z,step.target.z,k)
