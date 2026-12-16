@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r85'
+import {createKit} from './ride-kit.js?v=r86'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -173,9 +173,8 @@ export function createIndoorRides(T){
           for(const sg of [-1,1]){const p=at(.1*f,6.88,w*.4*sg);s.ball(GOLD2,p[0],p[1],p[2],.16,0,.2,.06)}
         }
       }}
-    // underside: warm lights in concentric rings and painted rim scenes
+    // underside: warm lights in concentric rings
     for(const r of [2.6,5.2,7.2,8.5])for(let k=0;k<Math.round(r*4);k++){const a=k/Math.round(r*4)*tau;s.ball(0xfff1b8,r*cos(a),6.7,r*sin(a),.1,1)}
-    for(let k=0;k<12;k++){const a=k/12*tau;s.box([0xbfe0f2,0xf6c8c0,0xc9e6c0,0xf5e3a1][k%4],8.3*cos(a),5.7,8.3*sin(a),1.6,.8,.08,-a+PI/2,1);s.box(0xc9923c,8.3*cos(a),5.7,8.3*sin(a),1.75,.92,.05,-a+PI/2)}
     for(let k=0;k<12;k++){const a=k/12*tau;s.beam(GOLD,[1.6*cos(a),prof(1.6)-.1,1.6*sin(a)],[8.6*cos(a),prof(8.6)-.1,8.6*sin(a)],.07)}
     // sunlit-looking ceiling under the canopy: unlit striped lining so the underside never goes brown
     {
