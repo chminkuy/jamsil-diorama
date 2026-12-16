@@ -1,4 +1,4 @@
-import {rng,tau} from './indoor-kit.js?v=r68'
+import {rng,tau} from './indoor-kit.js?v=r69'
 
 // Habitat set dressing in tank coordinates. Foliage at the back is kept
 // behind the shoals, while the shallow gravel bar stays under the rays.

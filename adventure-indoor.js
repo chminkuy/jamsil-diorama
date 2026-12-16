@@ -7,10 +7,10 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r68'
-import {createIndoorRides} from './indoor-rides.js?v=r68'
-import {createExtras} from './indoor-extras.js?v=r68'
-import {createVillage} from './indoor-village.js?v=r68'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r69'
+import {createIndoorRides} from './indoor-rides.js?v=r69'
+import {createExtras} from './indoor-extras.js?v=r69'
+import {createVillage} from './indoor-village.js?v=r69'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -88,7 +88,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,WELL,vaultY})
+  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY})
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -118,6 +118,7 @@ export function createPark(mobile){
   }
   const rib=0xf3f5f5
   for(let x=-L;x<=L;x+=8){let prev=null;for(let k=0;k<=16;k++){const z=-R+2*R*k/16,p=[x,vaultY(x,z),z];if(prev)b.beam(rib,prev,p,.17);prev=p}}
+  if(!mobile)for(let x=-L+4;x<L;x+=8){let prev=null;for(let k=0;k<=16;k++){const z=-R+2*R*k/16,p=[x,vaultY(x,z),z];if(prev)b.beam(rib,prev,p,.09);prev=p}}
   for(let k=1;k<16;k++){const z=-R+2*R*k/16;b.beam(rib,[-L,vaultY(0,z),z],[L,vaultY(0,z),z],.11)}
   for(const sx of [-1,1]){
     for(let a=0;a<=12;a++){

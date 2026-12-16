@@ -8,7 +8,7 @@ import * as T from './assets/three.module.min.js'
 
 const {PI,sin,cos,abs,sqrt,atan2}=Math,tau=2*PI
 
-export function createVillage(ir,{course,L,R,FLOOR,WELL,vaultY}){
+export function createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}){
   const {builder}=ir
   const GLOW=0xffb347,TIMBER=0x6b4a34
   const wallCols=[0xfde7c8,0xfad0d9,0xcfe8f5,0xe3f2cb,0xfff0a8,0xe6d8f5]
@@ -50,12 +50,13 @@ export function createVillage(ir,{course,L,R,FLOOR,WELL,vaultY}){
 
     // ---------- the roofline above 4F ----------
     const y0=FLOOR[3]+4.4
+    const CLOCK=new Set([6,34]),WIND=new Set([21,41])
     for(let s=4,k=0;s<wall.total-4;s+=9.5,k++){
       wall.at(s,at)
       const [x,z,hd]=at
       const P=(u,o)=>[x+cos(hd)*u+sin(hd)*o,z+sin(hd)*u-cos(hd)*o]
       const rot=-hd,wc=wallCols[k%wallCols.length],rc=roofCols[(k*5+1)%roofCols.length]
-      const kind=k%4
+      const kind=CLOCK.has(k)?4:WIND.has(k)?5:k%4
       if(kind===0){                                   // jettied house, gable facing the hall
         const [bx,bz]=P(0,.65)
         f.box(wc,bx,y0+1.1,bz,6.4,2.2,2.4,rot)
@@ -93,6 +94,28 @@ export function createVillage(ir,{course,L,R,FLOOR,WELL,vaultY}){
         f.tube(rc,bx,y0+4.3,bz,.4,1,.03,10);f.ball(GLOW,bx,y0+4.85,bz,.14,1)
         const [wx,wz]=P(0,.7)
         f.box(0xfff0cf,wx,y0+1.4,wz,1.3,1.5,.06,rot,1);f.box(TIMBER,wx,y0+1.4,wz,.08,1.5,.06,rot)
+      }else if(kind===4){                             // clock tower
+        const [tx,tz]=P(0,1.1)
+        f.box(wc,tx,y0+1.8,tz,2.6,3.6,2.6,rot)
+        for(const sg of [-1,1]){const [cx,cz]=P(sg*1.3,1.1);f.box(TIMBER,cx,y0+1.8,cz,.3,3.6,.3,rot)}
+        const [fx,fz]=P(0,1.1+1.33),[l1x,l1z]=P(-1.33,1.1),[r1x,r1z]=P(1.33,1.1)
+        f.box(0xfff6dc,fx,y0+2.5,fz,1.5,1.5,.06,rot,1);f.box(0xfff6dc,l1x,y0+2.5,l1z,.06,1.5,1.5,rot,1);f.box(0xfff6dc,r1x,y0+2.5,r1z,.06,1.5,1.5,rot,1)
+        f.box(TIMBER,fx,y0+2.6,fz+0,.08,.55,.08,rot);f.box(TIMBER,fx,y0+2.5,fz,.45,.08,.08,rot)
+        f.add(prism,rc,tx,y0+3.6,tz,2.9,1.7,2.9,rot);f.add(prism,rc,tx,y0+3.6,tz,2.9,1.7,2.9,rot+PI/2)
+        f.ball(GLOW,tx,y0+5.4,tz,.14,1)
+        const [b1x,b1z]=P(-1.45,2.4),[b2x,b2z]=P(1.45,2.4);line([b1x,y0+3.6,b1z],[b2x,y0+3.6,b2z],.07)
+      }else if(kind===5){                             // windmill
+        const [tx,tz]=P(0,1.2)
+        f.tube(wc,tx,y0+1.3,tz,1.7,2.6,1.1,14)
+        f.tube(rc,tx,y0+3.1,tz,1.35,1.2,.05,14)
+        const hub=y0+2.9,[hx,hz]=P(0,2.3)
+        f.ball(0xf0e2c8,hx,hub,hz,.28)
+        for(let a=0;a<4;a++){
+          const an=.45+a*PI/2,[ex,ez]=P(1.65*cos(an),2.3)
+          f.beam(0xf3ecd9,[hx,hub,hz],[ex,hub+1.65*sin(an),ez],.34,.06)
+          line([hx,hub,hz],[ex,hub+1.65*sin(an),ez],.05)
+        }
+        for(let a=0;a<12;a++)f.ball(GLOW,tx+1.36*cos(a/12*tau),y0+2.65,tz+1.36*sin(a/12*tau),.08,1)
       }else{                                          // long roof with a dormer and chimney
         const [bx,bz]=P(0,.9)
         f.box(wc,bx,y0+.8,bz,8,1.6,1.8,rot)
@@ -137,6 +160,23 @@ export function createVillage(ir,{course,L,R,FLOOR,WELL,vaultY}){
         f.beam(0x3a3f4a,[rx,by+.15,z],[rx,by+1.15,z+1.25],.06);f.beam(0x3a3f4a,[rx,by+1.15,z+1.25],[rx,by+.15,z+2.5],.06)
         f.ball(GLOW,rx,by+1.22,z+1.25,.1,1)
       }
+    }
+    // ---------- red and white bands on the gallery edges ----------
+    const ed=[0,0,0]
+    for(let fl=1;fl<4;fl++){
+      const c=course(L,EDGE[fl])
+      for(let s=0,k=0;s<c.total-3;s+=3,k++){
+        c.at(s+1.5,ed)
+        const [x,z,hd]=ed,nx=sin(hd)*.19,nz=-cos(hd)*.19
+        f.box(k%2?0xf4efe6:0xc8372f,x+nx,FLOOR[fl]-.5,z+nz,3,.8,.06,-hd)
+      }
+    }
+    // ---------- balloon lamps hanging over the rink ----------
+    const lampCols=[0xff6b6b,0xffd166,0x6bcb77,0x4d96ff,0xc77dff]
+    for(let i=0,x=-33;x<22;x+=7.5,i++)for(const sz of [-1,1]){
+      const z=sz*(3.5+(i%2)*2),y=33.5+((i*3)%4)
+      f.beam(0x8d96a0,[x,y+1.1,z],[x,vaultY(x,z),z],.03)
+      f.ball(lampCols[(i+(sz>0?2:0))%5],x,y,z,.85,.7,1.05,.85)
     }
     f.build()
   }

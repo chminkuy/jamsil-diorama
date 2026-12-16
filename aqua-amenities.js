@@ -1,4 +1,4 @@
-import {studio,rng,tau} from './indoor-kit.js?v=r68'
+import {studio,rng,tau} from './indoor-kit.js?v=r69'
 
 // One recessed shop per group. The promenade runs along its open, +Z face.
 export function amenities(T,parent,kind){

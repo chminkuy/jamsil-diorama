@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {rng,tau,sign,studio} from './indoor-kit.js?v=r68'
+import {rng,tau,sign,studio} from './indoor-kit.js?v=r69'
 const {sin,cos,PI}=Math
 
 // Dark volcanic rock studded with moss and fans. There is only a single

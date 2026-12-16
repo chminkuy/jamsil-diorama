@@ -1,4 +1,4 @@
-import {studio,tau,rng} from './indoor-kit.js?v=r68'
+import {studio,tau,rng} from './indoor-kit.js?v=r69'
 
 // A compact walk through 물빛정원. Repeated rows stand in for mirrored
 // cabinets so the reflections never need an extra scene render.
