@@ -3,7 +3,7 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r93'
+import {sign} from './indoor-kit.js?v=r94'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
@@ -229,6 +229,61 @@ export function createExtras(ir,{WELL,R,L,course}){
     sign(scene,'3D 황야의 무법자 Ⅱ','1F · 만남의 광장 우측',6.5,x,9.6,z+1.7,0,'#7a3a22')
   }
 
+  // ---------- 가든스테이지: open-air stage at the west end, with the 칠링스테이션 snack bar beside the Hullu dock ----------
+  function gardenStage(scene){
+    const x=0,z=0,root=node(scene,-88,0,18.2);root.rotation.y=PI/2;const f=builder(root,true)
+    f.box(0x8b6a4a,x,.4,z,5.4,.8,8.6);f.box(0xd9c79a,x,.85,z,5.2,.1,8.4)
+    f.box(0x2f5f8f,x-2.4,3.6,z,.5,5.6,8.6);f.box(0xf4ecd2,x-2.1,3.6,z,.2,4.8,7.2,0,1)
+    for(const s of [-1,1]){f.box(0xe8d6a8,x-1.7,3.4,z+s*4.1,.9,5.2,.7);f.box(0xc9a347,x-1.7,6.2,z+s*4.1,1.1,.4,.9)}
+    f.box(0xc9a347,x-1.7,6.4,z,1.2,.5,9)
+    for(let k=0;k<9;k++){const a=k/8*PI;f.ball([0xf28fb3,0xf2c12e,0x7bd0e8,0xe94b4b,0x7fc87a][k%5],x-1.6,5.6+.9*sin(a)*.8,z-3.6+k*.9,.3,1)}
+    for(const s of [-1,1]){f.tube(0x3a3f4a,x+2.2,2.8,z+s*3.9,.08,3.6,.08,6);f.ball(0xfff1b8,x+2.2,4.7,z+s*3.9,.22,1)}
+    for(const s of [-1,0,1]){f.tube(0xb85c3a,x+1.9,1.15,z+s*3.2,.3,.6,.22,8);f.ball(pick([0xe94b4b,0xf28fb3,0xf2c12e],s+1),x+1.9,1.65,z+s*3.2,.4,1)}
+    f.build()
+    sign(root,'가든스테이지','1F · 후룸라이드 뒤',4.6,x+2.8,7.2,z,PI/2,'#2f5f8f')
+    // 칠링스테이션: a small snack bar with a striped awning and stools
+    const cx=0,cz=0,sroot=node(scene,-77,0,19.2);sroot.rotation.y=PI;const g=builder(sroot,true)
+    g.box(0xf4ecd2,cx,.8,cz,3.6,1.6,1.8);g.box(0x7bd0e8,cx,1.65,cz+.1,3.8,.15,2.2)
+    g.box(0x7a5a3a,cx,1.0,cz+.95,3.4,.15,.5)
+    for(let k=0;k<8;k++)g.box(k%2?0xffffff:0x2f9ec4,cx-1.6+k*.46,3.3,cz+.55,.46,.1,1.9,0,0)
+    g.box(0x2f9ec4,cx,3.05,cz+1.5,3.7,.3,.1)
+    for(const s of [-1.7,1.7])g.tube(0x7b8088,cx+s,2.4,cz+1.4,.06,1.7,.06,6)
+    g.box(0x2a3a44,cx,2.2,cz-.88,2.6,1.1,.06);g.box(0xfff6cc,cx,2.2,cz-.84,2.3,.8,.04,0,1)
+    g.ball(0xf6c1d6,cx+1.3,3.55,cz,.3,0,.3);g.ball(0xf2c12e,cx+1.3,3.9,cz,.2,1)
+    for(let k=0;k<3;k++){g.tube(0xc8453a,cx-1.2+k*1.2,.3,cz+2.3,.28,.6,.05,8);g.tube(0xc8453a,cx-1.2+k*1.2,.62,cz+2.3,.35,.12,.35,8)}
+    g.build()
+    sign(sroot,'칠링스테이션','1F · 후룸라이드 인근',3.2,cx,4.4,cz+.9,0,'#2f9ec4')
+  }
+
+  // ---------- 크리스탈팰리스 (a glass pavilion) and the clock tower that make up the gate plaza ----------
+  function gatePlaza(scene){
+    const px=107.5,pz=9,f=builder(scene,true)
+    f.box(0xe8e3d8,px,.25,pz,6.6,.5,6.6)
+    for(const sx of [-1,1])for(const sz of [-1,1]){f.tube(0xe8c766,px+sx*3,2.5,pz+sz*3,.16,4,.16,8)}
+    f.box(0xe8c766,px,4.55,pz,6.4,.2,6.4);f.box(0xe8c766,px,.55,pz,6.4,.1,6.4)
+    f.tube(0xbfe6f0,px,5.6,pz,2.9,2.2,.3,16,1);f.tube(0xe8c766,px,4.9,pz,3.3,.2,3.3,16)
+    f.beam(0xe8c766,[px,6.6,pz],[px,8.4,pz],.12,.12);f.ball(0xffd27a,px,8.5,pz,.22,1)
+    for(let k=0;k<8;k++){const a=k/8*tau;f.beam(0xe8c766,[px+2.7*cos(a),4.6,pz+2.7*sin(a)],[px+.3*cos(a),6.7,pz+.3*sin(a)],.07,.07)}
+    f.ball(0xfff3c4,px,2.4,pz,.6,1);f.beam(0xe8c766,[px,.6,pz],[px,2,pz],.12,.12)
+    for(const sx of [-1,1])f.tube(0x6b8f4f,px+sx*2.2,1.0,pz+2.4,.5,1.0,.4,10),f.ball(0x7fb069,px+sx*2.2,1.7,pz+2.4,.55,1)
+    f.build()
+    const glass=new T.MeshStandardMaterial({color:0xcfeaf5,transparent:true,opacity:.28,roughness:.1,side:T.DoubleSide,depthWrite:false})
+    for(const [dx,dz,w,d] of [[0,-3,6,.05],[0,3,6,.05],[-3,0,.05,6],[3,0,.05,6]]){const m=new T.Mesh(new T.BoxGeometry(w,3.9,d),glass);m.position.set(px+dx,2.5,pz+dz);scene.add(m)}
+    sign(scene,'크리스탈팰리스','1F · 키즈토리아 옆',4.2,px-3.4,5.2,pz,-PI/2,'#2d7aa8')
+    // clock tower
+    const tx=107.5,tz=-9,g=builder(scene,true)
+    g.box(0xcfc3ad,tx,.4,tz,4,.8,4);g.box(0xe3d8c2,tx,5.4,tz,2.6,9.2,2.6)
+    for(const y of [2.2,6.2,9.2])g.box(0xb8a98a,tx,y,tz,2.9,.25,2.9)
+    g.box(0xf4ecd2,tx,8.5,tz,3.0,3.0,3.0);for(const s of [-1,1]){g.tube(0xfff6e0,tx+s*1.52,8.5,tz,1.1,.1,1.1,20);}
+    g.tube(0x3a6f9a,tx,11.5,tz,2.4,2.6,.15,8);g.beam(0xc9a347,[tx,12.8,tz],[tx,14.6,tz],.1,.1);g.ball(0xffd27a,tx,14.7,tz,.25,1)
+    for(const dz of [-1,1])for(const dx of [-1,1])g.tube(0xc9a347,tx+dx*1.3,10.4,tz+dz*1.3,.12,.5,.12,6)
+    g.box(0x3a2418,tx-1.31,1.8,tz,.1,2,1.1)
+    g.build()
+    const hands=[-1,1].map(s=>{const n=node(scene,tx+s*1.62,8.5,tz),h=builder(n,true);h.box(0x2a2018,0,.55,0,.06,1.1,.1);h.box(0x2a2018,0,0,.4,.06,.08,.8);h.build();return n})
+    motion.push(t=>hands.forEach((n,k)=>{n.rotation.x=-(t*.4)*(k?-1:1)}))
+    sign(scene,'시계탑 광장','1F · 정문',3.4,tx-1.6,4,tz,-PI/2,'#6a4a2c')
+  }
+
   // ---------- Kids' zone: the remaining little rides ----------
   function kidsMore(scene){
     // 언더씨킹덤 (20): a bubbling shell ride
@@ -432,7 +487,7 @@ export function createExtras(ir,{WELL,R,L,course}){
 
   return {
     build(scene){
-      rotiTrain(scene);armillary(scene);piazza(scene);circuit(scene);stands(scene);fluming(scene);galleon(scene);saloon(scene);kidsMore(scene);battleground(scene,101,-18);flyventure(scene,101,18)
+      rotiTrain(scene);armillary(scene);piazza(scene);circuit(scene);stands(scene);fluming(scene);galleon(scene);saloon(scene);kidsMore(scene);gardenStage(scene);gatePlaza(scene);battleground(scene,101,-18);flyventure(scene,101,18)
       kids(scene);folkStreet(scene,13.5);underland(scene)
     },
     update(t){for(const m of motion)m(t)},
