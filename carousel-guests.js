@@ -50,8 +50,8 @@ export function createCarouselGuests({crowd,merry,cx,cz,random,mobile}){
     const s=seats[e.seat],[x,z]=seatXZ(e.seat,ang),p=e.p
     const bob=.32*w*sin(t*2.1+s.g*PI)
     p.x=x;p.z=z;p.y=.36+bob+s.y0+.36*s.sz-.52*p.size
-    // the horse faces along the tangent of its ring
-    const tx=-sin(s.a),tz=cos(s.a)
+    // the horse faces the way the carousel turns (towards decreasing angle)
+    const tx=sin(s.a),tz=-cos(s.a)
     p.rot=atan2(tx*cos(ang)+tz*sin(ang),-tx*sin(ang)+tz*cos(ang))
     p.gait=0;p.sit=true;p.hide=false
   }

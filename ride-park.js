@@ -1,7 +1,7 @@
 // Miniature ride mechanisms, relative to the Magic Island survey origin.
 // Geometry is batched by moving part. Only the riders change their poses.
-import { createGuests, LANE, laneFloor } from './ride-guests.js?v=r82';
-import { createKit } from './ride-kit.js?v=r82';
+import { createGuests, LANE, laneFloor } from './ride-guests.js?v=r83';
+import { createKit } from './ride-kit.js?v=r83';
 
 export function createRides(T) {
   const { sin, cos, PI, sqrt, atan2, min, max, abs, floor }=Math;

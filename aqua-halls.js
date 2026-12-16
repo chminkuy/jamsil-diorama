@@ -1,12 +1,12 @@
 // Local Y is up. Each segment starts at (0,0,0) facing -Z. Section length is
 // independent of the printed diagram, which gives order, not survey distances.
 import * as T from './assets/three.module.min.js'
-import {studio,rng,sign,tiles} from './indoor-kit.js?v=r82'
-import {visitors} from './gallery-people.js?v=r82'
-import {host} from './aquahost.js?v=r82'
-import {amenities} from './aqua-amenities.js?v=r82'
-import {stops} from './aqua-guide.js?v=r82'
-import {sideTank,SIDE_DEPTH} from './side-tanks.js?v=r82'
+import {studio,rng,sign,tiles} from './indoor-kit.js?v=r83'
+import {visitors} from './gallery-people.js?v=r83'
+import {host} from './aquahost.js?v=r83'
+import {amenities} from './aqua-amenities.js?v=r83'
+import {stops} from './aqua-guide.js?v=r83'
+import {sideTank,SIDE_DEPTH} from './side-tanks.js?v=r83'
 const {sin,cos,PI,abs,min,max}=Math
 const R=5.5,W=2.83,H=4.76,ink=0x112439,trim=0x32829b,steel=0x7896a1,blue=0x79fafa
 const dimensions={21:[8,2.7],7:[14,3.5],8:[14,3.5],9:[14,3.5],12:[13,3.5],10:[14,3.5,2],16:[25,7,4.92],5:[18,6],13:[13,3.5],14:[14,3.5],1:[13,3],17:[16,9],15:[14,3.5],2:[25,7],19:[14,3.5],11:[14,3.5],6:[14,3.5],20:[16,9]}

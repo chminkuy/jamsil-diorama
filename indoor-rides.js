@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r82'
+import {createKit} from './ride-kit.js?v=r83'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -100,38 +100,49 @@ export function createIndoorRides(T){
     s.tube(0xc98a4a,0,.05,0,8.7,.2,8.7,48);for(const r of [3,4.5,6,7.4])s.hoop(0xa8692f,r,.17,.025,0,64)
     s.hoop(0x9b2f3f,8.7,.2,.14,0,64);s.hoop(GOLD,8.45,.26,.05,0,64)
     for(let k=0;k<64;k++){const a=k/64*tau;s.ball(0xfff1b8,8.55*cos(a),.3,8.55*sin(a),.08,1)}
-    // centre drum: cream panels with gold pilasters and oval mirrors
-    s.tube(0xf3e2b8,0,3.3,0,1.7,6.2,1.7,24);s.hoop(GOLD,1.75,1.2,.08,0,24);s.hoop(GOLD,1.75,5.2,.08,0,24)
-    for(let k=0;k<12;k++){const a=k/12*tau
-      s.box(0xcfe7f2,1.72*cos(a),3.2,1.72*sin(a),1.0,3.6,.08,-a+PI/2,1)
-      s.add(gem,0xdff0f6,1.8*cos(a),3.3,1.8*sin(a),.38,.9,.05,-a+PI/2,1)
-      s.tube(GOLD,1.76*cos(a+.26),3.2,1.76*sin(a+.26),.07,3.8,.07,6)}
+    // centre drum: cream panels, each with a gold-framed oval mirror ringed by warm bulbs, as in the photographs
+    const DR=2.1
+    s.tube(0xf3e2b8,0,3.3,0,DR,6.2,DR,36)
+    for(const y of [1.2,5.4,6.3])s.hoop(GOLD,DR+.05,y,y===6.3?.07:.08,0,36)
+    for(let k=0;k<12;k++){const a=k/12*tau,yaw=-a+PI/2,ca=cos(a),sa=sin(a),tx=sa,tz=-ca
+      const at=(o,y,m=0)=>[(DR+o)*ca+tx*m,y,(DR+o)*sa+tz*m]
+      s.box(GOLD,...at(.015,3.3),1.06,4.4,.04,yaw);s.box(0xfbf3dc,...at(.03,3.3),.98,4.3,.04,yaw)
+      s.add(SPH,GOLD,...at(.05,3.3),.49,1.02,.03,yaw)                         // gilded oval frame
+      s.add(SPH,0xcfe6ef,...at(.075,3.3),.42,.94,.03,yaw,.5)                    // the mirror
+      s.add(SPH,0xeaf6fa,...at(.095,3.5),.14,.5,.02,yaw,.8)                     // a soft streak of light on the glass
+      for(let j=0;j<20;j++){const q=j/20*tau,p=at(.1,3.3+1.08*sin(q),.55*cos(q));s.ball(0xfff1b8,p[0],p[1],p[2],.06,1)}
+      for(const sgn of [-1,1]){const p=at(.06,5.55,.3*sgn);s.ball(GOLD,p[0],p[1],p[2],.1,0,.1,.04)}
+      s.tube(GOLD,(DR+.06)*cos(a+PI/12),3.3,(DR+.06)*sin(a+PI/12),.06,4.6,.06,6)}
     // all the poles are gold, as in the photographs: a wrapped band at mid-height
     // canopy: radial stripes of blue and cream, two sags per stripe, gold piping
-    const N=24,y0=7.6,rr=9.2,ymid=8.6,rm=5.4,top=9.9
+    const N=24,y0=7.6,rr=9.2,top=9.9
+    // a domed canopy: the height follows a rounded profile, so the roof bulges like the one in the photographs
+    const prof=r=>y0+(top-y0)*Math.pow(Math.max(0,1-(r/rr)**2),.55)
+    const rings=[rr,8.2,7.1,5.9,4.7,3.6,2.5,1.4]
     const qy=new T.Quaternion(),qz=new T.Quaternion(),zAx=new T.Vector3(0,0,1),yAx=new T.Vector3(0,1,0)
     function panel(col,a,r0,yA,r1,yB,wid,light=.5){
       const dr=r1-r0,dy=yB-yA,len=Math.hypot(dr,dy),th=Math.atan2(dy,dr),rc=(r0+r1)/2
       qz.setFromAxisAngle(zAx,th);qy.setFromAxisAngle(yAx,-a).multiply(qz)
-      s.add(cube,col,rc*cos(a),(yA+yB)/2,rc*sin(a),len+.06,.07,wid,qy.clone(),light)
+      s.add(cube,col,rc*cos(a),(yA+yB)/2,rc*sin(a),len+.08,.07,wid,qy.clone(),light)
     }
     for(let k=0;k<N;k++){
-      const a=(k+.5)/N*tau,col=k%2?CREAM:BLUE,w1=tau*(rr+rm)/2/N*1.04,w2=tau*(rm+1.4)/2/N*1.04
-      panel(col,a,rm,ymid,rr,y0,w1);panel(col,a,1.4,top,rm,ymid,w2)
-      const lin=k%2?0xffffff:0xffe9b0   // glowing gilded lining under the stripes
-      panel(lin,a,rm,ymid-.14,rr-.2,y0-.14,w1,1.5);panel(lin,a,1.4,top-.14,rm,ymid-.14,w2,1.5)
-      if(k%2===0){ // stars on the blue stripes
-        for(const [r,y] of [[3.4,9.35],[5.4,8.7],[7.3,8.15]]){s.ball(0xfff2b0,r*cos(a),y+.07,r*sin(a),.12,1,.03,.12)}}
-      // gold piping on every seam
-      const b=k/N*tau
-      s.beam(GOLD2,[rr*cos(b),y0,rr*sin(b)],[rm*cos(b),ymid+.04,rm*sin(b)],.07,.07);s.beam(GOLD2,[rm*cos(b),ymid+.04,rm*sin(b)],[1.4*cos(b),top+.04,1.4*sin(b)],.07,.07)
+      const a=(k+.5)/N*tau,col=k%2?CREAM:BLUE,lin=k%2?0xffffff:0xffe9b0   // glowing gilded lining under the stripes
+      for(let i=0;i<rings.length-1;i++){
+        const ro=rings[i],ri=rings[i+1],w=tau*(ro+ri)/2/N*1.05
+        panel(col,a,ri,prof(ri),ro,prof(ro),w);panel(lin,a,ri,prof(ri)-.14,ro-(i?0:.2),prof(ro)-.14,w,1.5)
+      }
+      if(k%2===0)for(const r of [3.6,5.9,8.2])s.ball(0xfff2b0,r*cos(a),prof(r)+.09,r*sin(a),.12,1,.03,.12)  // stars on the blue stripes
+      const b=k/N*tau   // gold piping on every seam
+      for(let i=0;i<rings.length-1;i++)s.beam(GOLD2,[rings[i]*cos(b),prof(rings[i])+.04,rings[i]*sin(b)],[rings[i+1]*cos(b),prof(rings[i+1])+.04,rings[i+1]*sin(b)],.07,.07)
     }
+    // scalloped hem: a gold bead hanging at the rim of every stripe
+    for(let k=0;k<N;k++){const a=(k+.5)/N*tau;s.add(SPH,k%2?CREAM:BLUE,(rr+.05)*cos(a),y0-.08,(rr+.05)*sin(a),.3,.2,.3,0)}
     // rococo cornice: alternating oval mirrors and lion medallions, scrolls and a bead chain
     s.hoop(0x1f8f6a,rr+.12,7.35,.17,0,96);s.hoop(GOLD,rr+.2,7.1,.1,0,96);s.hoop(GOLD,rr+.16,7.62,.08,0,96) // hollow rings: a solid tube would leave a brown disc under the canopy
     for(let k=0;k<12;k++){
       const a=k/12*tau,rx=rr+.3
-      s.add(gem,GOLD,rx*cos(a),7.35,rx*sin(a),1.25,.4,.06,-a+PI/2)
-      s.add(gem,0xdcecf2,(rx+.03)*cos(a),7.35,(rx+.03)*sin(a),1.05,.3,.07,-a+PI/2,1)   // oval mirror
+      s.add(SPH,GOLD,rx*cos(a),7.35,rx*sin(a),1.25,.4,.06,-a+PI/2)
+      s.add(SPH,0xdcecf2,(rx+.03)*cos(a),7.35,(rx+.03)*sin(a),1.05,.3,.07,-a+PI/2,1)   // oval mirror
       s.ball(GOLD2,(rx+.06)*cos(a+.55),7.35,(rx+.06)*sin(a+.55),.24,1,.26,.1)                          // gold lion boss
       for(const o of [-.2,.2]){const b=a+o;s.ball(GOLD,(rx+.05)*cos(b),7.08,(rx+.05)*sin(b),.18,0,.22,.1)}
     }
@@ -156,7 +167,7 @@ export function createIndoorRides(T){
       for(let k=0;k<N;k++){g.fillStyle=k%2?'#fbf1d6':'#e9c46a';g.fillRect(k*512/N,0,512/N+1,64)}
       g.fillStyle='rgba(120,70,20,.18)';g.fillRect(0,48,512,16)
       const tx=new T.CanvasTexture(cv);tx.wrapS=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace
-      const pts=[[rr-.18,y0-.2],[rm,ymid-.2],[1.4,top-.2]].map(([r,y])=>new T.Vector2(r,y))
+      const pts=rings.map(r=>new T.Vector2(r===rr?rr-.18:r,prof(r)-.2))
       const lm=new T.Mesh(new T.LatheGeometry(pts,N*2),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide,color:0xd8c9a8}))
       spin.add(lm)
     }
@@ -168,7 +179,7 @@ export function createIndoorRides(T){
       s.tube(GOLD,px,3.35,pz,.06,6.2,.06,6);s.tube(0xa8742f,px,y0+1.2,pz,.085,.9,.085,6)  // brown leather wrap on the gold pole
       s.ball(GOLD2,px,6.5,pz,.1,1)
       seats.push({a,r,y0,sz,g:k%2})
-      horse(hb[k%2],px,y0,pz,-(a+PI/2),COATS[(k*7+n+(k>>2))%6],0,sz,k+n)
+      horse(hb[k%2],px,y0,pz,PI/2-a,COATS[(k*7+n+(k>>2))%6],0,sz,k+n)
     }
     s.build();hb[0].build();hb[1].build()
     return {root,spin,bob,seats}
