@@ -7,13 +7,13 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r94'
-import {createIndoorRides} from './indoor-rides.js?v=r94'
-import {createExtras} from './indoor-extras.js?v=r94'
-import {createVillage} from './indoor-village.js?v=r94'
-import {createAttractions} from './indoor-attractions.js?v=r94'
-import {createCrowd} from './indoor-people.js?v=r94'
-import {createCarouselGuests} from './carousel-guests.js?v=r94'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r95'
+import {createIndoorRides} from './indoor-rides.js?v=r95'
+import {createExtras} from './indoor-extras.js?v=r95'
+import {createVillage} from './indoor-village.js?v=r95'
+import {createAttractions} from './indoor-attractions.js?v=r95'
+import {createCrowd} from './indoor-people.js?v=r95'
+import {createCarouselGuests} from './carousel-guests.js?v=r95'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -173,16 +173,6 @@ export function createPark(mobile){
   b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
   // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
   ir.flumeSet(scene);ex.build(scene);vg.build(scene);at2.build(scene)
-  const logs=[0,1,2].map(k=>{const g=ir.logBoat(scene,k);return g})
-  const flumeAt=(u,g)=>{
-    // trough, then the chute, then the splash pool; shrinks out of sight at both ends
-    let x,y,pitch=0
-    if(u<26){x=-88+u;y=4.55}
-    else if(u<33.6){const f=(u-26)/7.6;x=-62+7.6*f;y=4.55-3.3*f;pitch=-Math.atan2(3.3,7.6)}
-    else{x=-54.4+(u-33.6);y=1.25-.7*Math.min(1,(u-33.6)/2)}
-    g.position.set(x,y,30.2);g.rotation.z=pitch
-    g.scale.setScalar(Math.max(.001,Math.min(1,u/2,(41-u)/2)))
-  }
   // Facades for the rides along the west end.
   function facade(x,z,face,base,roof,trim){
     b.box(base,x,3,z,10,6,5,face);b.box(trim,x,5.9,z,10.4,.4,5.4,face)
@@ -322,7 +312,7 @@ export function createPark(mobile){
     null,
     [100,EYE,0,-PI/2,.16,74],
     [0,EYE,18.2,0,-.6,70],
-    [-36,EYE,4,-2.3,.2,74],
+    [-62,EYE,13,PI,.14,80],
     [60,FLOOR[1]+EYE,27.5,.47,.59,74],
     [-20,FLOOR[2]+EYE,-25.8,PI/2+.35,-.12,74],
     [70,FLOOR[3]+EYE,29,-.81,.3,74],
@@ -384,7 +374,6 @@ export function createPark(mobile){
     scene.fog.near=i===TOP?600:120;scene.fog.far=i===TOP?1200:360
     merryGuests.update(t)
     cups.spin.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
-    logs.forEach((g,k)=>flumeAt((((t*3-k*13.7)%41)+41)%41,g))
     floats.forEach((g,k)=>{parade.at(t*1.2-k*15,at);g.position.set(at[0],0,at[1]);g.rotation.y=-at[2]})
     monorail.forEach((g,k)=>{rail.at(t*4.2-k*5.6,at);g.position.set(at[0],railY+.45,at[1]);g.rotation.y=-at[2]})
     balloons.forEach((g,k)=>{balloonRail.at(t*1.1+k*balloonRail.total/8,at);g.position.set(at[0],34.2+.25*sin(t*.9+k),at[1]);g.rotation.y=-at[2]+.15*sin(t*.5+k)})

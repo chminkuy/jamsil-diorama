@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r94'
+import {createKit} from './ride-kit.js?v=r95'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -240,14 +240,27 @@ export function createIndoorRides(T){
       for(const z of [FZ-1.5,FZ+1.5]){f.box(wood,x,1.9,z,.5,3.8,.5)}
       f.beam(wood,[x,.4,FZ-1.5],[x+4,3.6,FZ+1.5],.14);f.beam(wood,[x,.4,FZ+1.5],[x+4,3.6,FZ-1.5],.14)
     }
-    f.box(plank,-76,3.95,FZ,30,.4,3.6);for(const z of [-1.7,1.7])f.box(plank,-76,4.55,FZ+z,30,.8,.22)
+    f.box(plank,-76,3.95,FZ,30,.4,3.6);f.box(plank,-76,4.55,FZ+1.7,30,.8,.22);f.box(plank,-74.75,4.55,FZ-1.7,27.5,.8,.22)
     f.box(0x4aa0cf,-76,4.25,FZ,29.6,.25,2.8,0,1)
     for(let x=-90;x<=-62;x+=2)for(const z of [-1.7,1.7])f.ball(0xfff1b8,x,5.1,FZ+z,.1,1)
     for(let k=0;k<2;k++){f.beam(plank,[-62,4,FZ+(k?1.6:-1.6)],[-54,.7,FZ+(k?1.6:-1.6)],.28,.3)}
     f.beam(0x4aa0cf,[-62,4.25,FZ],[-54.5,1.0,FZ],2.9,.24,1)
     for(let k=0;k<5;k++)f.beam(wood,[-61+k*1.6,3.4-k*.55,FZ-1.4],[-61+k*1.6,.2,FZ-1.4],.2)
     f.tube(0x2a6f95,-50,.18,FZ,6,.36,6,28);f.tube(0x4aa0cf,-50,.4,FZ,5.6,.14,5.6,28,1)
-    for(let k=0;k<9;k++){const a=k/9*tau;f.ball(pick([0x8a8d92,0x6f7378,0xa4a7ac],k),-50+5.8*cos(a),.5,FZ+5.8*sin(a)*.8,.5+.15*(k%3),0,.6,.5)}
+    for(let k=0;k<9;k++){if(k===5)continue;const a=k/9*tau;f.ball(pick([0x8a8d92,0x6f7378,0xa4a7ac],k),-50+5.8*cos(a),.5,FZ+5.8*sin(a)*.8,.5+.15*(k%3),0,.6,.5)}
+    // return channel (z 27.4) from the pool to the foot of the lift, then the chain lift up to the trough
+    const RZ=27.4
+    f.box(0x2a6f95,-62,.15,RZ,14,.3,2.4);f.box(0x4aa0cf,-62,.32,RZ,14,.1,2.0,0,1)
+    for(const dz of [-1.25,1.25])f.box(plank,-62,.5,RZ+dz,14,.5,.2)
+    for(let x=-88.5;x<=-69;x+=2.5){
+      const h=.65+(x+69)/-20*3.9
+      for(const dz of [-1.0,1.0])f.box(wood,x,h/2-.1,RZ+dz,.3,h-.2,.3)
+    }
+    f.beam(plank,[-69,.35,RZ],[-89,4.25,RZ],2.0,.26);f.beam(0xc9a347,[-69,.55,RZ],[-89,4.45,RZ],.12,.12)
+    for(const dz of [-1.15,1.15]){f.beam(plank,[-69,.8,RZ+dz],[-89,4.7,RZ+dz],.18,.45)}
+    for(let k=0;k<20;k++){const u=k/20;f.box(0x3a3f4a,-69.5-u*19.5,.5+u*3.9,RZ,.12,.14,1.6,0)}
+    f.box(plank,-89.8,4.35,RZ+.7,4.2,.3,3.8);f.box(plank,-91.1,4.75,RZ+.7,.2,.8,3.8)
+    f.box(0xe8c766,-89,5.9,RZ,.3,2.6,.3)
     f.box(wood,-91.5,3.2,FZ,.6,6.4,4);f.box(0xe8c766,-91.6,6.6,FZ,.5,.5,4.4)
     f.build()
   }
