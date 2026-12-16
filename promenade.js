@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {fallenGLSL} from './weather.js?v=r83'
+import {fallenGLSL} from './weather.js?v=r84'
 
 // Shared metre coordinates for planks, staggered paving stones and fallen petals.
 // Anti-alias narrow joints as the camera pulls away from the deck.

@@ -1,6 +1,6 @@
 // Two public gallery vignettes. Object designs and floor layouts are original
 // interpretations of the Play Zone and Aqua Shop in the visitor photo guide.
-import {studio,rng,tau,sign} from './indoor-kit.js?v=r83'
+import {studio,rng,tau,sign} from './indoor-kit.js?v=r84'
 export function playzone(T,g,i){
   const shop=i===20,{PI,cos,sin}=Math,r=rng(64941+i)
   const {put,box,ball,rod,beam,finish}=studio(g)

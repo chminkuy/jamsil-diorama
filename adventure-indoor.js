@@ -7,13 +7,13 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r83'
-import {createIndoorRides} from './indoor-rides.js?v=r83'
-import {createExtras} from './indoor-extras.js?v=r83'
-import {createVillage} from './indoor-village.js?v=r83'
-import {createAttractions} from './indoor-attractions.js?v=r83'
-import {createCrowd} from './indoor-people.js?v=r83'
-import {createCarouselGuests} from './carousel-guests.js?v=r83'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r84'
+import {createIndoorRides} from './indoor-rides.js?v=r84'
+import {createExtras} from './indoor-extras.js?v=r84'
+import {createVillage} from './indoor-village.js?v=r84'
+import {createAttractions} from './indoor-attractions.js?v=r84'
+import {createCrowd} from './indoor-people.js?v=r84'
+import {createCarouselGuests} from './carousel-guests.js?v=r84'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -218,10 +218,10 @@ export function createPark(mobile){
   const hues=[0xff8a2b,0xf7c62f,0x4fb05a,0xe94b4b,0xff8a2b,0xf7c62f,0x4fb05a,0x3b8fe0]   // orange, yellow and green, as in the photographs
   const balloons=hues.map((h,k)=>ir.balloon(scene,k,h))
 
-  // French Revolution: a closed circuit above the well with a vertical loop over the carousel.
+  // French Revolution: a closed circuit above the well that swings once round the carousel, as in the photographs.
   const pts=[
-    [66,22,-3.2],[74,22,-2],[80.5,25.75,-1.2],[80.5,33.25,-.4],[74,37,.4],[67.5,33.25,1.2],[67.5,25.75,1.8],[74,22,2.4],[82,22.3,2.8],
-    [92,24,4.5],[95,25,11],[86,26,14.5],[65,28,14],[40,24,13.5],[15,29,13.5],[-10,24,13.5],[-35,27,13],[-55,25,9],[-64,26,0],
+    [62,22,-8],[70.5,23,-10],[79.4,24.5,-14.4],[89,26,-12.1],[94.9,27.5,-4.1],[94.3,26,5.9],[87.4,24.5,13],[77.4,25,14],
+    [65,28,14],[40,24,13.5],[15,29,13.5],[-10,24,13.5],[-35,27,13],[-55,25,9],[-64,26,0],
     [-56,25,-9.5],[-35,28,-13.5],[-10,23,-13.5],[15,26,-13.5],[40,24,-12],[56,22.5,-6]
   ].map(p=>new T.Vector3(...p))
   const curve=new T.CatmullRomCurve3(pts,true,'centripetal'),length=curve.getLength()
