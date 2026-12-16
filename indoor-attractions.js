@@ -3,7 +3,7 @@
 // and the Roti & Rori statues. Stylised from the public descriptions of the
 // rides (no photograph or official art is embedded). Frame: x along the hall, z across.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r88'
+import {sign} from './indoor-kit.js?v=r90'
 
 const {PI,sin,cos}=Math
 
@@ -26,24 +26,35 @@ export function createAttractions(ir,{L,R,FLOOR,WELL}){
     f.box(0xb8793f,x,y+4.5,z+2.55,7.3,.5,.5)
     for(let k=-3;k<=3;k++)f.ball(0xf0c445,x+k,y+4.1,z+2.55,.12,1)
     // canal in front, tiles beside, palm and lanterns
-    f.box(0x1f6f95,x,y+.08,z+7.6,14,.12,5)
-    f.box(0xc9a347,x,y+.2,z+5.05,14.4,.3,.3);f.box(0xc9a347,x,y+.2,z+10.15,14.4,.3,.3)
+    // an S-shaped canal: water, gilded banks, two small stone footbridges and arched gates at each end
+    const cz=xx=>z+7.6+1.2*Math.sin((xx-(x-7))/14*PI*2),SEG=28
+    for(let i=0;i<SEG;i++){
+      const xa=x-7+i*.5,xb=xa+.5,za=cz(xa),zb=cz(xb),l=Math.hypot(.5,zb-za),yaw=-Math.atan2(zb-za,.5),mx=(xa+xb)/2,mz=(za+zb)/2
+      f.box(0x1f6f95,mx,y+.08,mz,l+.06,.12,3.1,yaw)
+      for(const o of [-1.65,1.65]){const nx=-(zb-za)/l*o,nz=.5/l*o;f.box(0xc9a347,mx+nx,y+.2,mz+nz,l+.04,.3,.3,yaw)}
+    }
+    for(const bx of [x-6.2,x+6.2]){
+      const bz=cz(bx)
+      f.box(0xe6d6b0,bx,y+.75,bz,1.5,.3,2.2);f.beam(0xe6d6b0,[bx,y+.22,bz-3.2],[bx,y+.75,bz-1.1],1.5,.3);f.beam(0xe6d6b0,[bx,y+.22,bz+3.2],[bx,y+.75,bz+1.1],1.5,.3)
+      for(const s of [-.7,.7])f.box(0xc9a347,bx+s,y+1.2,bz,.1,.5,5.2)
+    }
+    for(const s of [-1,1]){const gx=x+s*7.3;f.box(0xefdcb4,gx,y+1.2,cz(gx)-1.9,.5,2.4,.5);f.box(0xefdcb4,gx,y+1.2,cz(gx)+1.9,.5,2.4,.5);f.ball(0x2f8fa8,gx,y+2.5,cz(gx),.3,0,.5,2.2)}
     for(const s of [-1,1]){
       f.tube(0x7a5230,x+s*5.5,y+1.8,z+11.4,.14,3.6,.1,6)
       for(let a=0;a<6;a++){const t=a*PI/3;f.beam(0x3f9c6b,[x+s*5.5,y+3.6,z+11.4],[x+s*5.5+cos(t)*1.3,y+3.1,z+11.4+sin(t)*1.3],.12,.3)}
       f.ball(0xffb347,x+s*3,y+2.4,z+11.4,.2,1)
     }
     // stage dolls on the bank: a princess, a sultan and a snake charmer's basket
-    f.tube(0xc03a6e,x-4,y+.9,z+5.6,.3,1.5,.2,8);f.ball(0xf0c8a4,x-4,y+1.8,z+5.6,.2);f.ball(0xe0c25d,x-4,y+2.05,z+5.6,.22,1,.12,.22)
-    f.tube(0x2a3f8f,x+4.2,y+.9,z+5.6,.34,1.6,.24,8);f.ball(0xf0c8a4,x+4.2,y+1.85,z+5.6,.2);f.ball(0xffffff,x+4.2,y+2.1,z+5.6,.3,0,.2,.3)
-    f.tube(0xb8793f,x+.5,y+.35,z+5.7,.35,.7,.3,10);f.ball(0x6aa84f,x+.5,y+1.1,z+5.7,.12,0,.5,.12)
+    f.tube(0xc03a6e,x-4,y+.9,z+3.9,.3,1.5,.2,8);f.ball(0xf0c8a4,x-4,y+1.8,z+3.9,.2);f.ball(0xe0c25d,x-4,y+2.05,z+3.9,.22,1,.12,.22)
+    f.tube(0x2a3f8f,x+4.2,y+.9,z+3.9,.34,1.6,.24,8);f.ball(0xf0c8a4,x+4.2,y+1.85,z+3.9,.2);f.ball(0xffffff,x+4.2,y+2.1,z+3.9,.3,0,.2,.3)
+    f.tube(0xb8793f,x+.5,y+.35,z+3.9,.35,.7,.3,10);f.ball(0x6aa84f,x+.5,y+1.1,z+3.9,.12,0,.5,.12)
     f.build()
     const boat=node(scene,x,y+.3,z+7.6),b=builder(boat,true)
     b.box(0x8a5a2c,0,0,0,2.8,.45,1.1);b.box(0xe94a40,0,.28,0,2.9,.1,1.2);b.box(0xf2e3c2,1.5,.35,0,.4,.5,.2)
     b.tube(0x6b4420,0,1.1,0,.05,2,.05,5);b.box(0xf2e3c2,.1,1.5,0,.05,1.3,1.4)
     for(let k=0;k<3;k++)guest(b,k+9,-.8+k*.7,.15,0,.55)
     b.build()
-    motion.push(t=>{const u=(t*.05)%1;boat.position.x=x-6.4+12.8*Math.abs(2*u-1);boat.rotation.y=u<.5?0:PI;boat.position.y=y+.3+.04*sin(t*2)})
+    motion.push(t=>{const u=(t*.07)%1,bx=x-3.9+7.8*Math.abs(2*u-1),sl=Math.atan2(cz(bx+.1)-cz(bx-.1),.2);boat.position.set(bx,y+.3+.04*Math.sin(t*2),cz(bx));boat.rotation.y=(u<.5?0:PI)-sl})
   }
 
   // ---------- Bumper cars (27, 2F): a rail arena under a pole grid ----------

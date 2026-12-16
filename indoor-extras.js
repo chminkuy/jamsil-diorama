@@ -3,7 +3,7 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r88'
+import {sign} from './indoor-kit.js?v=r90'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
@@ -78,6 +78,75 @@ export function createExtras(ir,{WELL,R,L,course}){
     for(const [tx,tz] of [[-77,-9],[-67,-9]]){f.tube(0x6a4a2c,tx,.9,tz,.14,1.8,.1,6);f.ball(0x3f9c4f,tx,2.4,tz,.9,0,1.0,.9)}
     for(let x=-83;x<=-65;x+=1.4){const y=4.8-.7*Math.sin((x+83)/18*PI)*.5;f.ball(0xffb347,x,y,-9+Math.sin(x)*.3,.09,1)}
     f.box(0xdcc8a6,-74,.02,-9,22,.03,11)                                        // paved piazza
+    f.build()
+  }
+
+  // ---------- Kart circuit: a winding grey track with red and white kerbs, a start gantry and racing karts ----------
+  function circuit(scene){
+    const f=builder(scene,true)
+    const curve=new T.CatmullRomCurve3([[-84,-26],[-80,-29.5],[-72,-28.4],[-67.5,-29.4],[-65.8,-25.5],[-69.5,-22],[-74,-24.2],[-79,-21.6],[-83.4,-22.6]].map(([x,z])=>new T.Vector3(-51+(x+74.9)*.62,0,(z+25.6)*1.4)),true)
+    const N=96,len=curve.getLength()
+    f.box(0x6d8a55,-51,.02,0,14,.02,13)                                   // grass infield
+    for(let i=0;i<N;i++){
+      const a=curve.getPointAt(i/N),b=curve.getPointAt((i+1)/N),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz),yaw=-atan2(dz,dx)
+      const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2
+      f.box(0x4b4e55,mx,.06,mz,l+.08,.06,2.4,yaw)
+      for(const o of [-1.25,1.25]){const nx=-dz/l*o,nz=dx/l*o;f.box(i%2?0xe94a40:0xffffff,mx+nx,.09,mz+nz,l+.02,.08,.3,yaw)}
+      if(i%12===0){f.box(0xffffff,mx,.1,mz,.12,.02,2.2,yaw)}
+    }
+    // start gantry with a chequered banner, tyre walls and flags
+    const g=curve.getPointAt(.02),gt=curve.getTangentAt(.02),gy=-atan2(gt.z,gt.x)
+    for(const o of [-1.6,1.6]){const nx=-gt.z*o,nz=gt.x*o;f.tube(0x2a2d34,g.x+nx,1.6,g.z+nz,.12,3.2,.12,8)}
+    f.box(0xffffff,g.x,3.3,g.z,.25,.7,3.6,gy);f.box(0x1a1a1a,g.x,3.3,g.z,.27,.35,3.6,gy)
+    f.box(0xd23a2e,g.x,3.8,g.z,.3,.25,3.8,gy)
+    for(let i=0;i<N;i+=8){const a=curve.getPointAt(i/N),t=curve.getTangentAt(i/N);const o=i%16?2.1:-2.1;f.tube(i%16?0xd23a2e:0x2f6fc4,a.x-t.z*o,.2,a.z+t.x*o,.34,.4,.34,10)}
+    f.build()
+    sign(scene,'카트라이더 서킷','1F · 25번',5,-51,3.2,-8.6,0,'#2b2f3a')
+    const karts=[0xe94a40,0xf2c12e,0x3b8fe0,0x46b37a,0xe56b9f].map((c,k)=>{
+      const n=node(scene),b=builder(n,true)
+      b.box(c,0,.25,0,1.1,.3,.7);b.box(0x23242a,-.45,.3,0,.3,.4,.8);b.box(c,.5,.2,0,.4,.2,.5);b.box(0xffffff,0,.45,0,.5,.1,.5)
+      guest(b,k+3,-.1,.4,0,.5,true)
+      for(const x of [-.4,.4])for(const z of [-.4,.4])b.box(0x15191f,x,.14,z,.28,.28,.14)
+      b.build();return n
+    })
+    const P=new T.Vector3(),Tn=new T.Vector3()
+    motion.push(t=>karts.forEach((n,k)=>{
+      const u=((t*(2.7+.25*k)/len+k/5)%1+1)%1
+      curve.getPointAt(u,P);curve.getTangentAt(u,Tn)
+      n.position.set(P.x,0,P.z);n.rotation.y=atan2(-Tn.z,Tn.x)
+    }))
+  }
+
+  // ---------- Stepped open-air seating south of the rink: red seats on cream tiers with gilded pylons ----------
+  function stands(scene){
+    const f=builder(scene,true),z0=-3.6,z1=3.6,zc=0,w=z1-z0
+    for(let i=0;i<6;i++){
+      const xc=-72.5-1.2*i,h=.45*(i+1)
+      f.box(0xf1e4c8,xc,h/2,zc,1.2,h,w)
+      f.box(0xd9c9a6,xc+.55,h+.01,zc,.1,.03,w)
+      for(let z=z0+.9;z<z1-.5;z+=1.0)f.box(i%2?0xc8453a:0xa83a3a,xc-.05,h+.22,z,.5,.4,.6)
+    }
+    for(const s of [-1,1]){
+      const Z=(s<0?z0:z1)+s*.4
+      f.box(0xefdcb4,-76.6,1.9,Z,7.4,3.8,.8);f.box(0xc9a347,-76.6,3.95,Z,7.8,.25,1.1)
+      f.tube(0xc9a347,-72.6,4.4,Z,.12,.9,.12,6);f.ball(0xf2c12e,-72.6,5.0,Z,.2,1)
+    }
+    for(let z=z0+1.2;z<=z1-1.2;z+=2.4){f.tube(0xefe3c6,-81.2,3.4,z,.28,6.8,.24,10);f.box(0xc9a347,-81.2,6.8,z,.8,.2,.8)}
+    f.box(0xefe3c6,-81.2,7.1,zc,.8,.5,w-1.2);f.box(0xc9a347,-81.2,7.45,zc,.9,.14,w-.8)
+    for(let z=z0+1;z<z1;z+=1.3)f.ball(0xfff1b8,-80.7,6.8,z,.09,1)
+    f.build()
+  }
+
+  // ---------- Hullu ride dressing: timber portals over the trough and foam at the splash pool ----------
+  function fluming(scene){
+    const f=builder(scene,true),Z=30.2
+    for(const x of [-83,-71]){
+      for(const s of [-1,1]){f.box(0x6f4a2c,x,6.0,Z+s*2.15,.45,3.4,.45);f.ball(0xf2c12e,x,7.9,Z+s*2.15,.2,1)}
+      f.box(0x8b5a2b,x,7.8,Z,.5,.5,5.2);f.ball(0xffb347,x,7.2,Z,.28,1)
+      f.box(0xc9a347,x,8.3,Z,.4,.3,3)
+    }
+    for(let a=0;a<14;a++){const t=a/14*tau;f.ball(0xffffff,-50+5.6*cos(t),.55,Z+5.6*sin(t),.38,.2,.38)}
+    for(let a=0;a<7;a++){const t=a/7*tau;f.ball(0xe9f6ff,-52.5+1.6*cos(t),.7,Z+1.6*sin(t),.4,.3,.4)}
     f.build()
   }
 
@@ -250,7 +319,7 @@ export function createExtras(ir,{WELL,R,L,course}){
 
   return {
     build(scene){
-      rotiTrain(scene);armillary(scene);piazza(scene);battleground(scene,101,-18);flyventure(scene,101,18)
+      rotiTrain(scene);armillary(scene);piazza(scene);circuit(scene);stands(scene);fluming(scene);battleground(scene,101,-18);flyventure(scene,101,18)
       kids(scene);folkStreet(scene,13.5);underland(scene)
     },
     update(t){for(const m of motion)m(t)},
