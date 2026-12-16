@@ -7,13 +7,13 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r91'
-import {createIndoorRides} from './indoor-rides.js?v=r91'
-import {createExtras} from './indoor-extras.js?v=r91'
-import {createVillage} from './indoor-village.js?v=r91'
-import {createAttractions} from './indoor-attractions.js?v=r91'
-import {createCrowd} from './indoor-people.js?v=r91'
-import {createCarouselGuests} from './carousel-guests.js?v=r91'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r93'
+import {createIndoorRides} from './indoor-rides.js?v=r93'
+import {createExtras} from './indoor-extras.js?v=r93'
+import {createVillage} from './indoor-village.js?v=r93'
+import {createAttractions} from './indoor-attractions.js?v=r93'
+import {createCrowd} from './indoor-people.js?v=r93'
+import {createCarouselGuests} from './carousel-guests.js?v=r93'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -27,7 +27,7 @@ export const stops=[
   ['전체 보기','map',16],
   ['정문 광장 1F','walk',12],
   ['아이스링크','view',12],
-  ['후룰라이드 · 신밧드','castle',12],
+  ['후룸라이드 · 신밧드','castle',12],
   ['후렌치 레볼루션','wheel',13],
   ['월드모노레일 3F','train',12],
   ['풍선비행 4F','sky',12],
@@ -302,7 +302,7 @@ export function createPark(mobile){
   const signs=[
     ['리뉴얼 오픈 예정','1F · 7번',9,-L-R+7.2,7.4,0,PI/2,'#4a5260'],
     ['신밧드의 모험','1F · 6번',7,-92,4.6,-16.95,0,'#6b3a1f'],
-    ['후룰라이드','1F · 8번',7,-92,4.6,16.95,PI,'#2f2a20'],
+    ['후룸라이드','1F · 8번',7,-92,4.6,16.95,PI,'#2f2a20'],
     ['아이스링크','B3',13,0,-9,-16.95,0,'#1c4f7a'],
     ['회전목마','1F · 13번',9,81,9.8,-9.2,0,'#7a2740'],
     ['회전바구니','1F · 9번',8,-72,5.6,21.5,PI,'#2e5f8a'],

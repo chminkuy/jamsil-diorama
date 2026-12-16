@@ -3,7 +3,7 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r91'
+import {sign} from './indoor-kit.js?v=r93'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
@@ -137,17 +137,130 @@ export function createExtras(ir,{WELL,R,L,course}){
     f.build()
   }
 
-  // ---------- Hullu ride dressing: timber portals over the trough and foam at the splash pool ----------
+  // ---------- Hullu (Flume) ride: jungle with dinosaurs, timber portals, waterfall and mist, boarding dock and queue ----------
   function fluming(scene){
-    const f=builder(scene,true),Z=30.2
+    const f=builder(scene,true),Z=30.2,rnd=(k)=>{const v=Math.sin(k*127.1+311.7)*43758.5453;return v-Math.floor(v)}
     for(const x of [-83,-71]){
       for(const s of [-1,1]){f.box(0x6f4a2c,x,6.0,Z+s*2.15,.45,3.4,.45);f.ball(0xf2c12e,x,7.9,Z+s*2.15,.2,1)}
       f.box(0x8b5a2b,x,7.8,Z,.5,.5,5.2);f.ball(0xffb347,x,7.2,Z,.28,1)
       f.box(0xc9a347,x,8.3,Z,.4,.3,3)
     }
+    // foam round the splash pool
     for(let a=0;a<14;a++){const t=a/14*tau;f.ball(0xffffff,-50+5.6*cos(t),.55,Z+5.6*sin(t),.38,.2,.38)}
-    for(let a=0;a<7;a++){const t=a/7*tau;f.ball(0xe9f6ff,-52.5+1.6*cos(t),.7,Z+1.6*sin(t),.4,.3,.4)}
+    // jungle: palms, ferns and boulders along the trough (north side, where the floor is open)
+    const palm=(x,z,h)=>{
+      f.tube(0x7a5230,x,h/2,z,.22,h,.14,7)
+      for(let k=0;k<7;k++){const t=k/7*tau;f.beam(0x3f9c6b,[x,h,z],[x+cos(t)*1.9,h-.7,z+sin(t)*1.9],.2,.5)}
+      f.ball(0x6b4a2a,x,h-.1,z,.25)
+    }
+    const fern=(x,z)=>{for(let k=0;k<6;k++){const t=k/6*tau;f.beam(0x4fae6a,[x,.1,z],[x+cos(t)*.9,.8,z+sin(t)*.9],.12,.28)}}
+    for(let i=0;i<9;i++){const x=-92+i*4.3+rnd(i)*1.5;palm(x,24.5+rnd(i+9)*1.6,4.6+rnd(i+3)*2);fern(x+1.6,26.4+rnd(i+5)*1.5)}
+    for(let i=0;i<6;i++){const x=-88+i*6+rnd(i+20)*2;f.ball(pick([0x8a8d92,0x6f7378,0xa4a7ac],i),x,.5,32.2,1.1+rnd(i)*.5,0,.8,.9)}
+    // dinosaurs
+    const brachio=(x,z,yaw)=>{
+      const g=node(scene,x,0,z),b=builder(g,true),c=0x6fae5a
+      b.ball(c,0,2.1,0,2.1,0,1.3,1.1);for(const [lx,lz] of [[-1.2,-.6],[-1.2,.6],[1.2,-.6],[1.2,.6]])b.tube(0x5d9a4b,lx,.9,lz,.38,1.8,.34,8)
+      b.beam(c,[1.6,2.6,0],[3.4,5.6,0],.55,.5);b.beam(c,[3.4,5.6,0],[3.9,6.1,0],.42,.4);b.ball(c,4.3,6.2,0,.5,0,.36,.34);b.ball(0xffffff,4.5,6.35,.3,.09);b.ball(0x1a1a1a,4.56,6.35,.33,.05)
+      b.beam(c,[-2,2.2,0],[-4.6,1.3,0],.6,.5);b.beam(c,[-4.6,1.3,0],[-6,.8,0],.3,.3)
+      for(let k=0;k<5;k++)b.ball(0x4f8a42,-.8+k*.6,3.2-.05*k,0,.22,0,.3,.14)
+      b.build();g.rotation.y=yaw;return g}
+    const trex=(x,z,yaw)=>{
+      const g=node(scene,x,0,z),b=builder(g,true),c=0xc8693f,d=0xa8532f
+      b.ball(c,0,2.6,0,1.7,0,1.2,.9);b.beam(c,[-1.2,2.5,0],[-4,1.5,0],.9,.7);b.beam(c,[-4,1.5,0],[-5.6,.9,0],.45,.35)
+      b.beam(c,[1,3.1,0],[1.9,4.2,0],1,.8);b.box(c,2.5,4.3,0,1.6,.9,.9,0);b.box(d,2.5,3.9,0,1.5,.35,.8,0)
+      for(let k=0;k<4;k++)b.box(0xffffff,2.0+k*.45,3.78,.34,.12,.2,.05);b.ball(0xfff1b8,2.55,4.65,.45,.14);b.ball(0x1a1a1a,2.6,4.65,.52,.07)
+      for(const z2 of [-.55,.55]){b.beam(d,[0,2.1,z2],[.2,.9,z2],.5,.4);b.box(0x3b3328,.5,.1,z2,1,.2,.5)}
+      b.beam(c,[1.3,2.6,-.7],[1.8,2.3,-.7],.2,.2);b.beam(c,[1.3,2.6,.7],[1.8,2.3,.7],.2,.2)
+      b.build();g.rotation.y=yaw;return g}
+    const dinos=[brachio(-66,26.2,PI/2+.15),trex(-78,25,PI),brachio(-40,26,-.2)]
+    motion.push(t=>{dinos[1].rotation.y=PI+.18*sin(t*.7);dinos[0].children[0]&&0})
+    // egg nest
+    f.tube(0x6b4a2a,-58,.2,25.4,1.3,.4,1.1,14);for(let k=0;k<4;k++)f.ball(pick([0xf4ecd2,0xdfe9c4,0xf1d9b8],k),-58+.5*cos(k*1.6),.7,25.4+.5*sin(k*1.6),.34,0,.45,.34)
+    // waterfall: rock cliff beside the drop and a falling sheet
+    for(let k=0;k<7;k++)f.ball(pick([0x8a8d92,0x6f7378,0xa4a7ac],k),-61+k*1.1,2.4-k*.2,Z-3.6+rnd(k)*.6,1.6-k*.12,0,1.5,1.3)
+    f.box(0xdff3ff,-55.3,1.6,Z-2.1,.12,2.8,1.1,0,1)
+    // boarding dock and queue
+    f.box(0x8b5a2b,-95,.3,Z,5,.6,5.2)
+    for(const s of [-1,1]){f.box(0x6f4a2c,-95,1.1,Z+s*2.5,5,.12,.14);for(let x=-97;x<=-93;x+=1)f.box(0x6f4a2c,x,.7,Z+s*2.5,.14,.8,.14)}
+    f.box(0xe8c766,-97.6,2.6,Z,.3,.3,5.4)
+    for(let x=-98;x<=-86;x+=2){for(const z of [24,26,28]){f.tube(0xb8bcc4,x,.5,z,.07,1,.07,6);f.ball(0xf2c12e,x,1.05,z,.1,1)}}
+    for(let x=-98;x<-86;x+=2)for(const z of [24,26,28])for(let q=1;q<4;q++)f.ball(0x7be04a,x+q*.5,.95-.08*Math.sin(q/4*PI),z,.09,1)
+    f.box(0xd9c9a6,-92,.03,26,13,.02,6.2)
     f.build()
+    // two docked boats and mist rising from the splash pool
+    for(let k=0;k<2;k++){const bt=ir.logBoat(scene,k+1);bt.position.set(-95+(k?-.2:0),.65,Z-1.1+k*2.2);bt.rotation.y=0}
+    const mist=Array.from({length:8},(_,k)=>{const m=new T.Mesh(new T.SphereGeometry(.5,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));scene.add(m);return m})
+    motion.push(t=>mist.forEach((m,k)=>{const u=((t*.4+k/8)%1),a=k*.8;m.position.set(-52.4+1.6*cos(a)+u*.6,1+u*3,Z+1.6*sin(a));m.scale.setScalar(.5+u*1.1);m.material.opacity=.38*(1-u)}))
+  }
+
+  // ---------- Spanish pirate galleon (the landmark the Hullu and Sinbad directions are given from) ----------
+  function galleon(scene){
+    const x=-92,z=8,f=builder(scene,true)
+    f.tube(0x2a6f95,x,.15,z,9,.3,6,32);f.tube(0x4aa0cf,x,.35,z,8.6,.12,5.7,32,1)
+    for(let i=0;i<6;i++){const u=i/5,w=3.2-1.2*Math.pow(Math.abs(u-.45),1.6)*2,xx=x-6+u*12
+      f.box(0x6b3a1f,xx,1.4,z,2.1,1.8,Math.max(1.6,w))}
+    f.box(0x8b5a2b,x,2.45,z,12.6,.25,3.0);f.box(0xe8c766,x,2.2,z,12.4,.2,3.2)
+    f.box(0x5a2e1b,x-5.4,3.6,z,2.4,2.4,3);f.box(0x7a4a28,x-5.4,5.0,z,2.6,.3,3.2)
+    f.beam(0x6b3a1f,[x+6,2,z],[x+8.8,3.4,z],.5,.5);f.ball(0x6b3a1f,x+8.9,3.4,z,.3)
+    for(const m of [[x-1.5,10],[x+2.5,8.5],[x-5.2,6.5]]){
+      f.tube(0x4a2a14,m[0],m[1]/2+1.5,z,.22,m[1],.16,8)
+      const h=m[1]*.55;f.box(0xf4eedc,m[0]+.3,m[1]-h/2-.4,z,.08,h,3.4*(m[1]/10+.4));f.box(0xc8453a,m[0]+.35,m[1]-h/2-.4,z,.09,.3,3.5*(m[1]/10+.4))
+    }
+    f.box(0x15151a,x-1.5,11.6,z+.3,.05,.9,1.3);f.ball(0xffffff,x-1.5,11.6,z+.3,.3,0,.3,.05)
+    for(let i=0;i<5;i++)for(const s of [-1,1]){f.tube(0x23242a,x-3.8+i*2.1,2.9,z+s*1.7,.28,.5,.2,8);f.ball(0xffd27a,x-3.8+i*2.1,3.3,z+s*1.7,.12,1)}
+    for(let i=0;i<12;i++)f.ball(0xfff1b8,x-5.5+i,2.9,z+1.55,.08,1)
+    f.build()
+    sign(scene,'스페인해적선','1F · 인근',5.5,x,6,z-4.2,0,'#7a3a22')
+  }
+
+  // ---------- 3D Wild West outlaw theatre (황야의 무법자 Ⅱ): saloon facade with a false front and a clock ----------
+  function saloon(scene){
+    const x=92,z=-29.4,f=builder(scene,true)
+    f.box(0x8b5a2b,x,2.6,z,9,5.2,2.2);f.box(0xa8714a,x,6.2,z+.1,9.4,2.6,.3);f.box(0xc8453a,x,7.8,z+.1,10,.5,.5)
+    for(let k=0;k<5;k++)f.box(0x6f4a2c,x-4+k*2,2.6,z+1.15,.12,5.2,.1)
+    f.box(0x3a2418,x,1.5,z+1.2,1.8,2.8,.1);for(const s of [-.5,.5])f.box(0xc9a347,x+s,1.6,z+1.3,.9,1.7,.08)
+    for(const s of [-3,3]){f.box(0xf2d98a,x+s,3.3,z+1.2,1.6,1.4,.1,0,1);f.box(0x3a2418,x+s,3.3,z+1.28,1.8,.1,.1)}
+    f.box(0xe8c766,x,5.7,z+1.1,5.6,1.2,.15);f.box(0x7a2a1a,x,5.7,z+1.2,5.2,.9,.1)
+    f.box(0x6f4a2c,x,.5,z+2.4,9,.25,1.8);for(const s of [-4.2,4.2])f.tube(0x6f4a2c,x+s,1.7,z+3.1,.12,3.4,.12,6)
+    f.box(0x8b5a2b,x,3.4,z+3.1,9.2,.3,1.4,tilt(-.25))
+    f.tube(0xe8e3d8,x+4.9,8.6,z,.9,1.6,.9,16);f.ball(0xfff6cc,x+4.9,8.6,z+.55,.5,1,.5,.1)
+    f.tube(0x6f4a2c,x-4.6,.9,z+4,.55,1.8,.55,10);f.tube(0x6f4a2c,x+4.6,.9,z+4,.55,1.8,.55,10)
+    f.build()
+    sign(scene,'3D 황야의 무법자 Ⅱ','1F · 만남의 광장 우측',6.5,x,9.6,z+1.7,0,'#7a3a22')
+  }
+
+  // ---------- Kids' zone: the remaining little rides ----------
+  function kidsMore(scene){
+    // 언더씨킹덤 (20): a bubbling shell ride
+    {
+      const root=node(scene,KX(8),0,-23.4),f2=builder(root,true)
+      f2.tube(0x2a6f95,0,.1,0,2.2,.2,2.2,22);f2.tube(0xf4ecd2,0,1.2,0,.25,2.4,.25,8);f2.build()
+      const arm=node(root,0,.2,0),a=builder(arm,true),cols=[0xf28fb3,0xf2c12e,0x46b37a,0x9b7ede]
+      cols.forEach((c,k)=>{const t=k/4*tau,x=1.5*cos(t),z=1.5*sin(t);a.ball(c,x,.5,z,.55,0,.38,.55);a.box(0xffffff,x,.9,z,.3,.05,.3)})
+      a.build();motion.push(t=>{arm.rotation.y=t*.7})
+    }
+    // 유레카 (21): a spinning teacup pad
+    {
+      const root=node(scene,KX(9),0,-23.4),f2=builder(root,true)
+      f2.tube(0x7b4fa6,0,.1,0,2.4,.2,2.4,24);f2.tube(0xf2c12e,0,.6,0,.3,1.2,.3,8);f2.ball(0xe94a40,0,1.35,0,.4,1);f2.build()
+      const cups=[0x3b8fe0,0xe94a40,0x46b37a].map((c,k)=>{const t=k/3*tau,g=node(root,1.4*cos(t),.4,1.4*sin(t)),b=builder(g,true);b.tube(c,0,.1,0,.6,.5,.45,14);b.ball(0xffffff,0,.5,0,.3,0,.12,.3);guest(b,k+5,0,.45,0,.45);b.build();return g})
+      motion.push(t=>cups.forEach((g,k)=>{g.rotation.y=-t*1.6+k}))
+    }
+    // 매직붕붕카 (23): bobbing little cars on a circular track
+    {
+      const root=node(scene,KX(11),0,-23.4),a=builder(root,true)
+      a.tube(0x4a5568,0,.05,0,2.6,.1,2.6,24);a.tube(0xf2c12e,0,.12,0,1.9,.04,1.9,24);a.tube(0x4a5568,0,.15,0,1.8,.1,1.8,24);a.build()
+      const cars=[0xf28fb3,0x3b8fe0,0xf2c12e].map((c,k)=>{const g=node(root),b=builder(g,true);b.box(c,0,.3,0,.9,.3,.6);b.ball(c,.5,.32,0,.22,0,.2,.3);b.ball(0xe2b08f,0,.7,0,.14);b.ball(0xfff6cc,.55,.34,0,.07,1);b.build();return g})
+      motion.push(t=>cars.forEach((g,k)=>{const u=t*.8+k*2.1;g.position.set(2.1*cos(u),.05*abs(sin(t*4+k)),2.1*sin(u));g.rotation.y=-(u+PI/2)}))
+    }
+    // 드래곤 와일드슈팅 (16): a dragon head and cannon targets
+    {
+      const root=node(scene,KX(4),0,-23.4),f2=builder(root,true)
+      f2.box(0x2f6e4f,0,.4,0,5,.8,2.6);f2.ball(0x3f9c6b,-1.2,1.6,0,1.1,0,.9,.9);f2.box(0x3f9c6b,.6,1.7,0,1.6,.8,.8);f2.ball(0xffd27a,1.4,1.7,.4,.14,1);f2.ball(0xe94a40,1.7,1.45,0,.3,1)
+      for(let k=0;k<4;k++)f2.beam(0xc9a347,[-2.2+k*.9,2.3,0],[-1.9+k*.9,2.9,0],.25,.2)
+      f2.tube(0x4a5568,1.8,.95,1.1,.22,.5,.16,8);f2.tube(0x4a5568,1.8,.95,-1.1,.22,.5,.16,8)
+      f2.build()
+    }
   }
 
   // ---------- Battleground (11): a walk-through shooting theatre ----------
@@ -319,7 +432,7 @@ export function createExtras(ir,{WELL,R,L,course}){
 
   return {
     build(scene){
-      rotiTrain(scene);armillary(scene);piazza(scene);circuit(scene);stands(scene);fluming(scene);battleground(scene,101,-18);flyventure(scene,101,18)
+      rotiTrain(scene);armillary(scene);piazza(scene);circuit(scene);stands(scene);fluming(scene);galleon(scene);saloon(scene);kidsMore(scene);battleground(scene,101,-18);flyventure(scene,101,18)
       kids(scene);folkStreet(scene,13.5);underland(scene)
     },
     update(t){for(const m of motion)m(t)},

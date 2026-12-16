@@ -4,7 +4,7 @@
 // numbers follow the official guide map. Local frame: x runs along the hall
 // (east +x), z across it (lake side +z, drawn downwards).
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r91'
+import {icon} from './icons.js?v=r93'
 
 const GUIDE='https://adventure.lotteworld.com/usage-guide/service/guide-map'
 const FLOORS=['1F','2F','3F','4F','B1']
@@ -17,7 +17,7 @@ const PX=4                               // render pixels per metre
 const KIDS=[[25,'카트라이더'],[24,'어린이동화극장'],[14,'황야의 무법자'],[15,'키즈토리아'],[16,'드래곤 와일드슈팅'],[17,'어린이범퍼카'],
   [18,'햇님달님'],[19,'점핑피쉬'],[20,'언더씨킹덤'],[21,'유레카'],[22,'스윙팡팡'],[23,'매직붕붕카']].map(([n,name],k)=>[n,name,0,27+4.5*k,-29.4,1])
 const SPOTS=[
-  [6,'신밧드의 모험',0,-92,-19.5],[7,'리뉴얼 오픈 예정',0,-105,0],[8,'후룰라이드',0,-76,30],
+  [6,'신밧드의 모험',0,-92,-19.5],[7,'리뉴얼 오픈 예정',0,-105,0],[8,'후룸라이드',0,-76,30],
   [9,'회전바구니',0,-48,21],[10,'로티트레인',0,50,8],[11,'배틀그라운드',0,101,-18],[12,'플라이벤처',0,101,18],[13,'회전목마',0,81,0],
   ...KIDS,
   [27,'범퍼카',1,30,-29],[26,'후렌치 레볼루션',1,74,-25],
