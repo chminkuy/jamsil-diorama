@@ -3,7 +3,7 @@
 // and the Roti & Rori statues. Stylised from the public descriptions of the
 // rides (no photograph or official art is embedded). Frame: x along the hall, z across.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r84'
+import {sign} from './indoor-kit.js?v=r85'
 
 const {PI,sin,cos}=Math
 
