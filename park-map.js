@@ -1,11 +1,17 @@
-// A schematic floor plan of the indoor park, drawn from the numbering of the
-// official guide map (not a copy of it). Local frame: x runs along the hall
+// Floor-plan map of the indoor park, rendered from the 3D model itself: an
+// orthographic camera looks straight down and a clipping plane cuts the hall
+// just above each floor, so every floor gets its own cross-section. Ride
+// numbers follow the official guide map. Local frame: x runs along the hall
 // (east +x), z across it (lake side +z, drawn downwards).
-import {icon} from './icons.js?v=r64'
+import * as T from './assets/three.module.min.js'
+import {icon} from './icons.js?v=r65'
 
 const GUIDE='https://adventure.lotteworld.com/usage-guide/service/guide-map'
 const FLOORS=['1F','2F','3F','4F']
+const CUT=[3.5,10.2,16.7,23.2]          // clip height above each floor (decks are at 0, 7, 13.5, 20)
 const COLOR=['#2f8f6b','#3a7bc8','#b8791f','#8a4fb5']
+const VIEW={x:122,z:40}                  // half extents of the drawn area
+const PX=4                               // render pixels per metre
 // [number, name, floor index, x, z]. Positions are read from an isometric drawing, so they are approximate.
 const SPOTS=[
   [6,'신밧드의 모험',0,-92,-19.5],[7,'리뉴얼 오픈 예정',0,-105,0],[8,'후룰라이드',0,-76,30],
@@ -16,7 +22,27 @@ const SPOTS=[
 ]
 const level=y=>y>16?3:y>10?2:y>4?1:0
 
-export function createParkMap(){
+// Draw each floor once with a temporary renderer, then let the GL context go.
+function renderFloors(scene){
+  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+  const w=VIEW.x*2*PX,h=VIEW.z*2*PX
+  renderer.setPixelRatio(1);renderer.setSize(w,h,false)
+  const cam=new T.OrthographicCamera(-VIEW.x,VIEW.x,-VIEW.z,VIEW.z,.1,400)
+  cam.up.set(0,0,-1);cam.position.set(0,150,0);cam.lookAt(0,0,0)
+  const {background,fog}=scene
+  scene.background=new T.Color(0xe9f3f8);scene.fog=null
+  const fill=new T.AmbientLight(0xffffff,2.4);scene.add(fill)
+  const urls=CUT.map(y=>{
+    renderer.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),y)]
+    renderer.render(scene,cam)
+    return renderer.domElement.toDataURL('image/jpeg',.86)
+  })
+  scene.remove(fill);scene.background=background;scene.fog=fog
+  renderer.dispose();renderer.forceContextLoss()
+  return urls
+}
+
+export function createParkMap(scene){
   const bar=document.querySelector('.visitBar'),tour=document.querySelector('#tour')
   const toggle=document.createElement('button')
   toggle.id='parkMapToggle';toggle.hidden=true;toggle.textContent='지도';icon(toggle,'map')
@@ -24,33 +50,54 @@ export function createParkMap(){
   bar.insertBefore(toggle,tour)
   const panel=document.createElement('section')
   panel.id='parkMap';panel.className='glass';panel.hidden=true;panel.setAttribute('aria-label','어드벤처 실내 지도')
-  const spots=SPOTS.map(([n,name,f,x,z])=>`<g class="spot" transform="translate(${x} ${z})"><title>${n}번 ${name} (${FLOORS[f]})</title><circle r="3.6" fill="${COLOR[f]}"/><text y="1.5">${n}</text></g>`).join('')
+  const spots=SPOTS.map(([n,name,f,x,z])=>`<g class="spot" data-f="${f}" transform="translate(${x} ${z})"><title>${n}번 ${name} (${FLOORS[f]})</title><circle r="3.8" fill="${COLOR[f]}"/><text y="1.6">${n}</text></g>`).join('')
   panel.innerHTML=`
 <div class="pmHead"><b>어드벤처 실내 지도</b><span id="pmFloor"></span></div>
-<svg viewBox="-122 -40 244 80" role="img" aria-label="현재 위치를 보여 주는 실내 평면도">
- <path class="hall" d="M-80 -33H80A33 33 0 0 1 80 33H-80A33 33 0 0 1-80-33Z"/>
- <rect class="well" x="-34" y="-17" width="68" height="34" rx="12"/>
- <text class="tag" x="0" y="1.5">아이스링크 B3</text>
- <path class="gate" d="M112 -6V6"/><text class="tag" x="104" y="-8">정문</text>
- <path class="gate" d="M-74 -33H-66"/><text class="tag" x="-70" y="-35.6">매직아일랜드</text>
- ${spots}
- <g id="pmMe"><path d="M0 -6L4 4L0 2L-4 4Z"/></g>
-</svg>
+<div class="pmTabs" role="tablist">${FLOORS.map((f,i)=>`<button role="tab" data-f="${i}" style="--c:${COLOR[i]}">${f}</button>`).join('')}</div>
+<div class="pmStage">
+ <img alt="" draggable="false">
+ <svg viewBox="${-VIEW.x} ${-VIEW.z} ${VIEW.x*2} ${VIEW.z*2}" role="img" aria-label="현재 위치를 보여 주는 실내 평면도">
+  <text class="tag" x="0" y="-18.5">아이스링크 위</text>
+  <text class="tag" x="108" y="-3">정문</text>
+  <text class="tag" x="-70" y="-35.4">매직아일랜드 연결(2F)</text>
+  ${spots}
+  <g id="pmMe"><path d="M0 -7L4.6 4.6L0 2.4L-4.6 4.6Z"/></g>
+ </svg>
+ <p class="pmWait">지도를 그리는 중…</p>
+</div>
 <ol class="pmLegend">${FLOORS.map((f,i)=>`<li style="--c:${COLOR[i]}"><b>${f}</b> ${SPOTS.filter(s=>s[2]===i).map(s=>`${s[0]} ${s[1]}`).join(' · ')}</li>`).join('')}</ol>
 <a href="${GUIDE}" target="_blank" rel="noopener">공식 가이드맵 보기</a>`
   document.body.append(panel)
-  const me=panel.querySelector('#pmMe'),label=panel.querySelector('#pmFloor')
-  let last=''
-  const setOpen=open=>{panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
+  const me=panel.querySelector('#pmMe'),label=panel.querySelector('#pmFloor'),img=panel.querySelector('img')
+  const stage=panel.querySelector('.pmStage'),tabs=[...panel.querySelectorAll('.pmTabs button')],marks=[...panel.querySelectorAll('.spot')]
+  let urls=null,shown=-1,here=0,manual=false,last=''
+  function showFloor(f){
+    shown=f
+    tabs.forEach((b,i)=>b.setAttribute('aria-selected',String(i===f)))
+    marks.forEach(g=>g.style.opacity=+g.dataset.f===f?1:.22)
+    me.style.opacity=f===here?1:.3
+    if(urls)img.src=urls[f]
+  }
+  tabs.forEach((b,i)=>b.onclick=()=>{manual=i!==here;showFloor(i)})
+  function setOpen(open){
+    panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open))
+    if(open&&!urls)setTimeout(()=>{
+      if(urls||panel.hidden)return
+      try{urls=renderFloors(scene);stage.classList.add('ready');showFloor(shown<0?here:shown)}
+      catch(e){console.error(e);panel.querySelector('.pmWait').textContent='지도를 그리지 못했습니다.'}
+    },30)
+  }
   toggle.onclick=()=>setOpen(panel.hidden)
   return {
-    show(){toggle.hidden=false;setOpen(innerWidth>760)},
+    show(){manual=false;toggle.hidden=false;showFloor(here);setOpen(innerWidth>760)},
     hide(){toggle.hidden=true;setOpen(false)},
     update(pose){
       const t=`translate(${pose.x.toFixed(1)} ${pose.z.toFixed(1)}) rotate(${(pose.yaw*180/Math.PI).toFixed(0)})`
-      if(t===last)return
+      if(t===last&&level(pose.y)===here)return
       last=t;me.setAttribute('transform',t)
-      label.textContent=`현재 ${FLOORS[level(pose.y)]}`
+      const f=level(pose.y)
+      if(f!==here){here=f;label.textContent=`현재 ${FLOORS[f]}`;if(!manual)showFloor(f);else showFloor(shown)}
+      else if(!label.textContent)label.textContent=`현재 ${FLOORS[f]}`
     }
   }
 }

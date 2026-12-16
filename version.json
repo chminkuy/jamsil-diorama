@@ -1,1 +1,1 @@
-{"version":"r64","commit":"115c13d","date":"2026-12-16","subject":"Add a schematic floor-plan map to the indoor park","dirty":false}
+{"version":"r65","commit":"cd741b6","date":"2026-12-16","subject":"Render the park map from the 3D model, one cross-section per floor","dirty":false}
