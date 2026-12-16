@@ -7,11 +7,12 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r71'
-import {createIndoorRides} from './indoor-rides.js?v=r71'
-import {createExtras} from './indoor-extras.js?v=r71'
-import {createVillage} from './indoor-village.js?v=r71'
-import {createCrowd} from './indoor-people.js?v=r71'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r72'
+import {createIndoorRides} from './indoor-rides.js?v=r72'
+import {createExtras} from './indoor-extras.js?v=r72'
+import {createVillage} from './indoor-village.js?v=r72'
+import {createAttractions} from './indoor-attractions.js?v=r72'
+import {createCrowd} from './indoor-people.js?v=r72'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -67,7 +68,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY})
+  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}),at2=createAttractions(ir,{L,R,FLOOR})
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -170,7 +171,7 @@ export function createPark(mobile){
   for(let k=-6;k<=6;k+=3)b.box(0xe8c766,-L-R+7.6,3.2,k,.2,6.4,.5)
   b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
   // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
-  ir.flumeSet(scene);ex.build(scene);vg.build(scene)
+  ir.flumeSet(scene);ex.build(scene);vg.build(scene);at2.build(scene)
   const logs=[0,1,2].map(k=>{const g=ir.logBoat(scene,k);return g})
   const flumeAt=(u,g)=>{
     // trough, then the chute, then the splash pool; shrinks out of sight at both ends
@@ -376,7 +377,7 @@ export function createPark(mobile){
   let last=0
   function update(i,elapsed,pose,auto){
     const t=performance.now()/1000,dt=last?min(.1,t-last):0;last=t
-    ex.update(t)
+    ex.update(t);at2.update(t)
     for(const g of glazing)g.visible=i!==TOP
     scene.fog.near=i===TOP?600:120;scene.fog.far=i===TOP?1200:360
     merry.spin.rotation.y=t*.42
