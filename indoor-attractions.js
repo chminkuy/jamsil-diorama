@@ -3,7 +3,7 @@
 // and the Roti & Rori statues. Stylised from the public descriptions of the
 // rides (no photograph or official art is embedded). Frame: x along the hall, z across.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r90'
+import {sign} from './indoor-kit.js?v=r91'
 
 const {PI,sin,cos}=Math
 
@@ -247,6 +247,17 @@ export function createAttractions(ir,{L,R,FLOOR,WELL}){
     for(let k=-6;k<=6;k+=3)f.box(0xc7ccd1,x+1.2,3.4,k,.1,6.8,.1)
     f.beam(0xf2c12e,[x+2,0,-3],[x+2,12,-3],.6);f.beam(0xf2c12e,[x+2,12,-3],[x-4,13,-3],.4);f.beam(0xf2c12e,[x+2,12,-3],[x+4,12.4,-3],.4)
     f.box(0x444a52,x+2,.5,-3,2,1,2)
+    // tidy construction hoarding: a slate wall with hazard-striped skirt, white sheeting above, posts, lamps and cones
+    const X=x-5.6
+    for(let z=-9;z<9;z+=1.5){
+      f.box(0x4a5260,X,1.1,z+.75,.2,2.2,1.5)
+      f.box(Math.round(z/1.5)%2?0xf2c12e:0x2a2d34,X+.12,.3,z+.75,.06,.6,1.5)
+    }
+    f.box(0xf4f1ea,X+.02,3.6,0,.12,2.8,18)
+    for(let z=-9;z<=9;z+=3){f.box(0x7b8088,X+.05,2.6,z,.25,5.2,.25);f.ball(0xfff1b8,X+.3,5.4,z,.16,1)}
+    for(const z of [-7.5,-2.5,2.5,7.5])f.tube(0xff7a1a,X+.9,.35,z,.28,.7,.1,8)
+    f.box(0xf2c12e,X+.14,4.4,0,.05,.5,9)
+    for(const z of [-5,5]){f.tube(0x6b8f4f,X+1.4,.5,z,.5,1,.45,10);f.ball(0x7fb069,X+1.4,1.3,z,.55,1)}
     f.build()
   }
 
