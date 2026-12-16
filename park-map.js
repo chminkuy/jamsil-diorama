@@ -4,7 +4,7 @@
 // numbers follow the official guide map. Local frame: x runs along the hall
 // (east +x), z across it (lake side +z, drawn downwards).
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r69'
+import {icon} from './icons.js?v=r70'
 
 const GUIDE='https://adventure.lotteworld.com/usage-guide/service/guide-map'
 const FLOORS=['1F','2F','3F','4F','B1']
@@ -25,7 +25,7 @@ const SPOTS=[
   [31,'파라오의 분노',3,20,-29],[32,'어크로스다크',3,60,30],[30,'풍선비행',3,70,-29],
   [1,'드림보트',4,0,-15.7],[2,'4D슈팅씨어터',4,-33,9],[3,'와일드밸리',4,-33,3],[4,'와일드정글',4,-33,-3],[5,'와일드윙',4,-33,-9]
 ]
-const level=y=>y<-1?4:y>16?3:y>10?2:y>4?1:0
+const level=y=>y<-1?4:y>60?0:y>16?3:y>10?2:y>4?1:0
 
 // Draw each floor once with a temporary renderer, then let the GL context go.
 function renderFloors(scene){

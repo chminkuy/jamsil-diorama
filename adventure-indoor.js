@@ -7,10 +7,11 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r69'
-import {createIndoorRides} from './indoor-rides.js?v=r69'
-import {createExtras} from './indoor-extras.js?v=r69'
-import {createVillage} from './indoor-village.js?v=r69'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r70'
+import {createIndoorRides} from './indoor-rides.js?v=r70'
+import {createExtras} from './indoor-extras.js?v=r70'
+import {createVillage} from './indoor-village.js?v=r70'
+import {createCrowd} from './indoor-people.js?v=r70'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -21,6 +22,7 @@ const WALL=28,VR=41.25,VY=3.25     // walls carry a vault of radius VR whose axi
 const EYE=1.65
 
 export const stops=[
+  ['전체 보기','map',16],
   ['정문 광장 1F','walk',12],
   ['아이스링크','view',12],
   ['후룰라이드 · 신밧드','castle',12],
@@ -33,7 +35,8 @@ export const stops=[
   ['민속박물관 저자거리 3F','pin',12],
   ['언더랜드 B1F','view',13]
 ]
-const LEVEL=[0,0,0,1,2,3,1,0,0,2,4]
+const LEVEL=[0,0,0,0,1,2,3,1,0,0,2,4]
+const TOP=0
 
 // A racetrack outline at distance r from the hall axis, walked by length.
 // at(s) gives [x,z,heading], heading measured from +x toward +z.
@@ -57,30 +60,6 @@ function outline(half,r,path){
 }
 const vaultY=(x,z)=>{const d=hypot(max(0,abs(x)-L),z);return VY+sqrt(max(0,VR*VR-d*d))}
 
-// Simple moving people: legs, body and head share one matrix per person.
-function crowd(scene,count,random,base=0){
-  const mat=new T.MeshLambertMaterial()
-  const parts=[
-    new T.CylinderGeometry(.17,.13,.76,7).translate(0,.38,0),
-    new T.CylinderGeometry(.19,.24,.74,8).translate(0,1.12,0),
-    new T.SphereGeometry(.13,10,8).translate(0,1.62,0)
-  ].map(g=>{const m=new T.InstancedMesh(g,mat,count);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);return m})
-  const shirts=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d,0x2b2f3a]
-  const c=new T.Color()
-  for(let i=0;i<count;i++){
-    parts[0].setColorAt(i,c.set(random()<.5?0x2c3546:0x5a4636))
-    parts[1].setColorAt(i,c.set(shirts[Math.floor(random()*shirts.length)]))
-    parts[2].setColorAt(i,c.set(0xe2b08f))
-  }
-  const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),e=new T.Euler(0,0,0,'YXZ')
-  return {
-    place(i,x,y,z,heading,size=1,lean=0){
-      p.set(x,base+y,z);q.setFromEuler(e.set(lean,-heading,0));s.setScalar(size)
-      m.compose(p,q,s);for(const part of parts)part.setMatrixAt(i,m)
-    },
-    commit(){for(const part of parts)part.instanceMatrix.needsUpdate=true}
-  }
-}
 
 export function createPark(mobile){
   const scene=new T.Scene(),random=rng(4612)
@@ -112,9 +91,10 @@ export function createPark(mobile){
   const spring=Math.asin((WALL-VY)/VR)
   const barrel=new T.CylinderGeometry(VR,VR,2*L,48,1,true,spring,PI-2*spring);barrel.rotateZ(PI/2)
   const vault=new T.Mesh(barrel,glass);vault.position.y=VY;scene.add(vault)
+  const glazing=[vault]
   for(const sx of [-1,1]){
     const dome=new T.Mesh(new T.SphereGeometry(VR,24,10,sx>0?PI/2:-PI/2,PI,0,Math.asin(R/VR)),glass)
-    dome.position.set(sx*L,VY,0);scene.add(dome)
+    dome.position.set(sx*L,VY,0);scene.add(dome);glazing.push(dome)
   }
   const rib=0xf3f5f5
   for(let x=-L;x<=L;x+=8){let prev=null;for(let k=0;k<=16;k++){const z=-R+2*R*k/16,p=[x,vaultY(x,z),z];if(prev)b.beam(rib,prev,p,.17);prev=p}}
@@ -286,20 +266,31 @@ export function createPark(mobile){
     s.finish()
   }
 
-  // People: walkers on 1F, skaters on the rink, visitors on the galleries.
-  const walkers=crowd(scene,mobile?70:150,random),skaters=crowd(scene,mobile?20:36,random,WELL.y)
-  const walk=Array.from({length:mobile?70:150},()=>{
+  // People: families, couples and friends strolling on 1F, skaters on the rink,
+  // and visitors standing about on the galleries.
+  const crowd=createCrowd(scene,{random,capacity:mobile?190:420})
+  const groups=[]
+  for(let n=0,goal=mobile?60:140;n<goal;){
     const r=random()<.5?18.6+3*random():28.3+2.6*random()
-    return {c:course(40,r),s:random()*600,v:(random()<.5?-1:1)*(.9+.6*random()),size:random()<.15?.68:.92+.14*random()}
-  })
-  const skate=Array.from({length:mobile?20:36},()=>({k:.5+.52*random(),a:random()*tau,w:.16+.1*random(),size:random()<.2?.72:.95}))
+    const roll=random(),kind=roll<.3?0:roll<.58?1:roll<.84?2:3
+    const g={c:course(40,r),s:random()*600,v:(random()<.5?-1:1)*(.9+.6*random()),m:[]}
+    const member=(kid,along,lat)=>{g.m.push({along,lat,p:crowd.add({...crowd.look(kid),gait:1,pace:abs(g.v)/1.27})});n++}
+    if(kind===0)member(false,0,0)
+    else if(kind===1){member(false,0,-.38);member(false,.05,.38)}
+    else if(kind===2){member(false,0,-.5);member(false,.1,.5);member(true,-.6,0)}
+    else{member(false,0,-.6);member(false,.2,0);member(false,-.1,.6)}
+    groups.push(g)
+  }
+  const skate=Array.from({length:mobile?16:34},()=>({k:.5+.52*random(),a:random()*tau,w:.16+.1*random(),p:crowd.add({...crowd.look(random()<.2),gait:2,y:WELL.y})}))
   for(let f=1;f<4;f++){
-    const n=mobile?26:60
+    const n=mobile?24:50
     for(let i=0;i<n;i++){
       const r=EDGE[f]+.9+random()*(R-EDGE[f]-3.4),c=course(L,r)
       c.at(random()*c.total,at)
-      const face=random()<.6?PI-at[2]:random()*tau
-      b.person(at[0],at[1],face,fronts[Math.floor(random()*8)],random()<.15?.7:.95+.1*random(),false,FLOOR[f])
+      const rot=random()<.6?PI-at[2]:random()*tau,pair=random()<.38
+      const photo=random()<.12?3:0
+      crowd.add({...crowd.look(random()<.15),x:at[0],z:at[1],y:FLOOR[f],rot,gait:photo})
+      if(pair)crowd.add({...crowd.look(random()<.3),x:at[0]+cos(at[2])*.62,z:at[1]+sin(at[2])*.62,y:FLOOR[f],rot:rot+.2*(random()-.5),gait:0})
     }
   }
   b.finish()
@@ -325,7 +316,8 @@ export function createPark(mobile){
   for(const [title,sub,w,x,y,z,a,bg] of signs)sign(scene,title,sub,w,x,y,z,a,bg)
 
   const views=[
-    [102,EYE,-17,-2.3,.3,74],
+    null,
+    [100,EYE,0,-PI/2,.16,74],
     [0,EYE,18.2,0,-.6,70],
     [-36,EYE,4,-2.3,.2,74],
     [60,FLOOR[1]+EYE,27.5,.47,.59,74],
@@ -337,9 +329,38 @@ export function createPark(mobile){
     [28,FLOOR[2]+EYE,28.5,PI/2+.12,.02,74],
     [-28,FLOOR[4]+EYE,13,-.3,-.05,74]
   ]
-  function view(i){return views[i]}
+  // The overview looks straight down from above the glass, long axis along the
+  // wider screen side. Clicking the floor drops the visitor to that spot.
+  function overview(){
+    const t=Math.tan(37*PI/180),asp=innerWidth/Math.max(1,innerHeight),wide=asp>=1
+    const h=wide?max((L+R+16)/(t*asp),(R+6)/t):max((L+R+16)/t,(R+6)/(t*asp))
+    return [0,min(230,h),0,wide?0:-PI/2,-1.54,74]
+  }
+  function view(i){return i===TOP?overview():views[i]}
+  const HOME=[1,4,5,6]            // a stop on each level for dropping in from the overview
+  function dive(ray){
+    const o=ray.origin,d=ray.direction
+    if(d.y>-.05)return null
+    let f=0,hit=null
+    for(let l=3;l>=0;l--){
+      const k=(FLOOR[l]-o.y)/d.y,x=o.x+d.x*k,z=o.z+d.z*k,r=hypot(max(0,abs(x)-L),z)
+      if(l?(r>=EDGE[l]&&r<=R):(r<=R)){f=l;hit={x,z};break}
+    }
+    if(!hit)return null
+    let best=null,bd=11
+    for(let i=1;i<views.length;i++){
+      if(LEVEL[i]!==f)continue
+      const v=views[i],dd=hypot(v[0]-hit.x,v[2]-hit.z)
+      if(dd<bd){bd=dd;best=i}
+    }
+    if(best!==null)return {room:best}
+    // face the middle of the hall from wherever the visitor lands
+    const yaw=hypot(hit.x,hit.z)<6?-PI/2:Math.atan2(-hit.x,hit.z)
+    return {room:HOME[f],x:hit.x,z:hit.z,yaw,pitch:.05}
+  }
   function active(){}
   function limit(i,p){
+    if(i===TOP){p.x=Math.max(-L-R,Math.min(L+R,p.x));p.z=Math.max(-R,Math.min(R,p.z));return}
     const f=LEVEL[i]
     p.y=FLOOR[f]+EYE
     if(f===4){ex.limitB1(p);return}
@@ -356,6 +377,8 @@ export function createPark(mobile){
   function update(i,elapsed,pose,auto){
     const t=performance.now()/1000,dt=last?min(.1,t-last):0;last=t
     ex.update(t)
+    for(const g of glazing)g.visible=i!==TOP
+    scene.fog.near=i===TOP?600:120;scene.fog.far=i===TOP?1200:360
     merry.spin.rotation.y=t*.42
     merry.bob.forEach((g,k)=>g.position.y=.32*sin(t*2.1+k*PI))
     cups.spin.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
@@ -371,20 +394,24 @@ export function createPark(mobile){
       curve.getPointAt(u,pos);pos.addScaledVector(f.up,.42)
       basis.makeBasis(f.t,f.up,f.side);g.quaternion.setFromRotationMatrix(basis);g.position.copy(pos)
     })
-    walk.forEach((w,k)=>{
-      w.c.at(w.s+w.v*t,at)
-      walkers.place(k,at[0],.04*abs(sin(t*6+k)),at[1],w.v<0?at[2]+PI:at[2],w.size)
+    groups.forEach(g=>{
+      g.c.at(g.s+g.v*t,at)
+      const hd=at[2],sg=g.v<0?-1:1,fx=cos(hd)*sg,fz=sin(hd)*sg,nx=sin(hd),nz=-cos(hd)
+      for(const m of g.m){
+        m.p.x=at[0]+fx*m.along+nx*m.lat;m.p.z=at[1]+fz*m.along+nz*m.lat
+        m.p.rot=PI/2-(g.v<0?hd+PI:hd)
+      }
     })
-    walkers.commit()
-    skate.forEach((s,k)=>{
-      const a=s.a+s.w*t,x=24*s.k*cos(a),z=10.5*s.k*sin(a)
-      skaters.place(k,x,0,z,Math.atan2(10.5*s.k*cos(a),-24*s.k*sin(a)),s.size,-.18)
+    skate.forEach(k=>{
+      const a=k.a+k.w*t,p=k.p
+      p.x=24*k.k*cos(a);p.z=10.5*k.k*sin(a)
+      p.rot=PI/2-Math.atan2(10.5*k.k*cos(a),-24*k.k*sin(a))
     })
-    skaters.commit()
-    if(auto){
+    crowd.update(t,pose,i===TOP?2.4:1)
+    if(auto&&i!==TOP){
       const v=views[i];pose.yaw=v[3]+.45*sin(tau*elapsed/26)
     }
     return ''
   }
-  return {scene,view,active,update,limit,itinerary:[0,1,2,3,4,5,6,7,8,9,10]}
+  return {scene,view,active,update,limit,dive,top:TOP,itinerary:[0,1,2,3,4,5,6,7,8,9,10,11]}
 }

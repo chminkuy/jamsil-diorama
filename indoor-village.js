@@ -147,7 +147,7 @@ export function createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}){
       for(let a=0;a<7;a++)f.ball(a%2?0xfff1c4:GLOW,tx+.95*cos(a*2.4)*(.4+.6*((a*.37)%1)),1.7+.6*((a*.61)%1),tz+.95*sin(a*2.4)*(.4+.6*((a*.37)%1)),.06,1)
     }
     let tk=0
-    for(let x=-31.5;x<=31.5;x+=9)for(const sz of [-1,1])tree(x,sz*(WELL.z+.9),tk++)
+    for(let x=-31.5;x<=31.5;x+=9)for(const sz of [-1,1])if(abs(x)>6||sz<0)tree(x,sz*(WELL.z+.9),tk++)
     for(const sx of [-1,1])for(let z=-9;z<=9;z+=9)tree(sx*(WELL.x+.9),z,tk++)
 
     const bx=-7.5,by=-3.9

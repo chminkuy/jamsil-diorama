@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r69'
+import {icon} from './icons.js?v=r70'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
@@ -77,7 +77,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   }
   function select(i,run=false){
     stopFollow()
-    paused=false;room=i;elapsed=0;hintUntil=run&&(place==='sky'?i===1:i===0||i===7)?4.25:0;step=tap=null
+    paused=false;room=i;elapsed=0;hintUntil=place==='park'&&i===model.top?1e9:run&&(place==='sky'?i===1:i===0||i===7)?4.25:0;step=tap=null
     pointers.clear();keys.clear()
     setAuto(run)
     if(place==='aqua'){
@@ -99,7 +99,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       for(const [n,b] of [...controls.children].entries())b.setAttribute('aria-pressed',n===i)
       const current=controls.children[i]
       controls.scrollLeft=current.offsetLeft-controls.clientWidth*.5+current.clientWidth*.5
-      message(place==='sky'&&i===0?'스카이셔틀':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',place==='sky'&&!i)
+      message(place==='sky'&&i===0?'스카이셔틀':place==='park'&&i===model.top?'위에서 본 어드벤처 · 보고 싶은 곳을 눌러 내려가 보세요':'드래그로 둘러보고 바닥을 두 번 눌러 이동하세요',place==='sky'&&!i)
     }
     $('#visitTitle').textContent=stops[place][i][0]
     fade.hidden=false
@@ -126,7 +126,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').textContent=({sky:'서울스카이',aqua:'아쿠아리움',park:'롯데월드 어드벤처'})[which]+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r69'):which==='park'?import('./adventure-indoor.js?v=r69'):import('./aquarium.js?v=r69'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r70'):which==='park'?import('./adventure-indoor.js?v=r70'):import('./aquarium.js?v=r70'))
         if(id!==request)return
         if(which!=='sky')stops[which]=mod.stops
         memory[which]=which==='sky'?mod.createSky(scene,tower):which==='park'?mod.createPark(mobile):mod.createAqua(mobile)
@@ -156,10 +156,10 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     }else for(const [i,[name,symbol]] of stops[place].entries()){
       const button=document.createElement('button')
       button.dataset.room=i;button.textContent=name;icon(button,symbol)
-      button.onclick=()=>select(i,!i)
+      button.onclick=()=>select(i,!i&&place!=='park')
       controls.append(button)
     }
-    if(which==='park'){parkMap??=(await import('./park-map.js?v=r69')).createParkMap(model.scene);if(id!==request)return;parkMap.show()}
+    if(which==='park'){parkMap??=(await import('./park-map.js?v=r70')).createParkMap(model.scene);if(id!==request)return;parkMap.show()}
     select(first,which==='sky')
   }
   $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua');$('#park').onclick=()=>enter('park')
@@ -196,6 +196,13 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   function turn(dx,dy){
     if(!manual())return
     const k=pose.fov*.000069
+    if(place==='park'&&room===model.top){
+      // The overview pans like a map instead of turning the head.
+      const s=2*pose.y*Math.tan(pose.fov*Math.PI/360)/innerHeight
+      pose.x-=Math.cos(pose.yaw)*dx*s-Math.sin(pose.yaw)*dy*s
+      pose.z-=Math.sin(pose.yaw)*dx*s+Math.cos(pose.yaw)*dy*s
+      model.limit(room,pose);return
+    }
     if(walking())model.walk.turn(-dx*k)
     else pose.yaw-=dx*k
     pose.pitch=clamp(pose.pitch+dy*k,-1.54,1.48)
@@ -268,6 +275,17 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
   intercept(canvas,'pointerup',e=>{
     const p=pointers.get(e.pointerId);pointers.delete(e.pointerId)
     if(!p||p.travel>8||performance.now()-p.time>370)return
+    if(place==='park'&&room===model.top){
+      // One click on the overview drops the visitor to that spot (or the nearest ride).
+      const ray=new T.Raycaster()
+      ray.setFromCamera({x:p.x/innerWidth*2-1,y:1-2*p.y/innerHeight},camera)
+      const to=model.dive(ray.ray)
+      if(to){
+        select(to.room)
+        if(to.x!==undefined){Object.assign(pose,{x:to.x,z:to.z,yaw:to.yaw,pitch:to.pitch});model.limit(room,pose)}
+      }
+      return
+    }
     if(tap&&p.time-tap.time<415&&Math.hypot(p.x-tap.x,p.y-tap.y)<27){moveTo(p);tap=null}
     else{
       tap=p
