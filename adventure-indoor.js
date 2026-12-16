@@ -7,7 +7,8 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r65'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r66'
+import {createIndoorRides} from './indoor-rides.js?v=r66'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -81,7 +82,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene)
+  const b=studio(scene),ir=createIndoorRides(T)
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -181,12 +182,17 @@ export function createPark(mobile){
   for(let k=-6;k<=6;k+=3)b.box(0xe8c766,-L-R+7.6,3.2,k,.2,6.4,.5)
   b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
   // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
-  for(let x=-90;x<=-62;x+=4){b.box(0x6f4a2c,x,1.9,29,.5,3.8,.5);b.box(0x6f4a2c,x,1.9,31.4,.5,3.8,.5)}
-  b.box(0x8b5a2b,-76,3.9,30.2,30,.5,3.2);b.box(0x4aa0cf,-76,4.25,30.2,29.6,.3,2.6,0,'glass')
-  b.box(0xc9a347,-76,4.75,28.7,30,.14,.14);b.box(0xc9a347,-76,4.75,31.7,30,.14,.14)
-  b.beam(0x8b5a2b,[-62,4,30.2],[-55,.7,30.2],1.5)
-  b.box(0x4aa0cf,-52,.25,30.2,10,.5,4.5,0,'glass')
-  for(const [x,y] of [[-84,4.8],[-70,4.8],[-58.5,2.5]]){b.box(0x6b3a1f,x,y,30.2,3.2,.9,1.6);b.ball(0xe2b08f,x-.5,y+.8,30.2,.2);b.ball(0xe2b08f,x+.6,y+.8,30.2,.2)}
+  ir.flumeSet(scene)
+  const logs=[0,1,2].map(k=>{const g=ir.logBoat(scene,k);return g})
+  const flumeAt=(u,g)=>{
+    // trough, then the chute, then the splash pool; shrinks out of sight at both ends
+    let x,y,pitch=0
+    if(u<26){x=-88+u;y=4.55}
+    else if(u<33.6){const f=(u-26)/7.6;x=-62+7.6*f;y=4.55-3.3*f;pitch=-Math.atan2(3.3,7.6)}
+    else{x=-54.4+(u-33.6);y=1.25-.7*Math.min(1,(u-33.6)/2)}
+    g.position.set(x,y,30.2);g.rotation.z=pitch
+    g.scale.setScalar(Math.max(.001,Math.min(1,u/2,(41-u)/2)))
+  }
   // Facades for the rides along the west end.
   function facade(x,z,face,base,roof,trim){
     b.box(base,x,3,z,10,6,5,face);b.box(trim,x,5.9,z,10.4,.4,5.4,face)
@@ -196,29 +202,9 @@ export function createPark(mobile){
   facade(-92,-19.5,0,0xd8b48a,0xe0c25d,0x9a5d38)
   facade(-92,19.5,PI,0xc9b48c,0x6e7c58,0x5c4630)
 
-  // Carousel on the east side of 1F.
-  const carousel=new T.Group();carousel.position.set(81,0,0);scene.add(carousel)
-  {
-    const s=studio(carousel)
-    s.rod(0xd9c08a,0,.3,0,8,.6);s.rod(0xf3e2b8,0,3.2,0,.7,6.2)
-    s.put('cone',0xd84a5a,0,7.2,0,8.6,2.2,8.6);s.rod(0xfff3dc,0,6.2,0,8.5,.4)
-    for(let k=0;k<48;k++){const a=k/48*tau;s.ball(0xfff1b8,8.45*cos(a),6.2,8.45*sin(a),.12,.12,.12,0,'lamp')}
-    for(const [r,n] of [[6.6,14],[4.8,10]])for(let k=0;k<n;k++){
-      const a=(k+(r<5?.5:0))/n*tau,x=r*cos(a),z=r*sin(a),hgt=1.6+.5*sin(k*2.1)
-      s.rod(0xe8c766,x,3.2,z,.05,6);s.box(k%3?0xfaf6ee:0x8b6a4a,x,hgt,z,.35,.6,1.4,-a+PI/2);s.ball(k%2?0xfaf6ee:0x8b6a4a,x+.6*sin(a),hgt+.55,z-.6*cos(a),.22,.3,.32)
-    }
-    s.finish()
-  }
-  // Spinning baskets (spot 9) on the south side of 1F.
-  const cups=new T.Group();cups.position.set(-48,0,21);scene.add(cups)
-  const baskets=[]
-  {
-    const s=studio(cups);s.rod(0x6aa3c8,0,.2,0,6,.4);s.rod(0xe8e3d8,0,1.4,0,.5,2.6);s.finish()
-    for(let k=0;k<6;k++){
-      const g=new T.Group(),a=k/6*tau;g.position.set(4*cos(a),.4,4*sin(a));cups.add(g);baskets.push(g)
-      const c=studio(g);c.rod([0xf2a541,0xe56b9f,0x3f9c6b,0x2e86ab,0xc8553d,0x7b4b94][k],0,.55,0,1.1,1.1);c.rod(0xfff4e0,0,1.12,0,1.12,.06,'lamp');c.ball(0xe2b08f,.4,1.4,0,.15);c.ball(0xe2b08f,-.4,1.4,0,.15);c.finish()
-    }
-  }
+  // Carousel (13) on the east side of 1F and the spinning baskets (9) on the south side.
+  const merry=ir.carousel(scene,81,0)
+  const cups=ir.cups(scene,-48,21),baskets=cups.baskets
 
   // Magic Island passage on 2F and the main gate on 1F.
   b.box(0xeaf7ff,-70,FLOOR[1]+2.6,-R+.25,9,5.2,.2,0,'lamp')
@@ -233,31 +219,14 @@ export function createPark(mobile){
     b.box(0x9aa3ad,(at[0]+next[0])/2,railY,(at[1]+next[1])/2,hypot(next[0]-at[0],next[1]-at[1])+.05,.9,.8,-Math.atan2(next[1]-at[1],next[0]-at[0]))
   }
   for(let s=0;s<rail.total;s+=12){rail.at(s,at);b.rod(0x9aa3ad,at[0],(FLOOR[1]+railY)/2,at[1],.28,railY-FLOOR[1])}
-  const monorail=[]
-  for(let k=0;k<4;k++){
-    const g=new T.Group();scene.add(g);monorail.push(g)
-    const s=studio(g)
-    s.box(0x2f6fc4,0,1.25,0,5.4,2,2.2);s.box(0xffffff,0,.75,0,5.45,.24,2.25);s.box(0x1f2b3a,0,.1,0,4,.5,1)
-    s.box(0xcff0ff,0,1.6,0,4.6,.7,2.26,0,'lamp')
-    if(k===0||k===3){const sx=k?-1:1;s.ball(0x2f6fc4,sx*2.7,1.25,0,.6,1,1.1)}
-    s.finish()
-  }
+  const monorail=[0,1,2,3].map(k=>ir.monorailCar(scene,k,k===3))
 
   // Balloon ride under the vault.
   const balloonRail=course(45,9.5),balloonY=41
   for(let s=0;s<balloonRail.total;s+=3){balloonRail.at(s,at);balloonRail.at(s+3,next);b.beam(0x8d96a0,[at[0],balloonY,at[1]],[next[0],balloonY,next[1]],.12)}
   for(let s=0;s<balloonRail.total;s+=15){balloonRail.at(s,at);b.beam(0x8d96a0,[at[0],balloonY,at[1]],[at[0],vaultY(at[0],at[1]),at[1]],.07)}
-  const balloons=[],hues=[0xe94b4b,0xf2c12e,0x3b8fe0,0x46b37a,0xf07ab2,0x9b6ad6,0xff8a3d,0x34c6c6]
-  for(let k=0;k<8;k++){
-    const g=new T.Group();scene.add(g);balloons.push(g)
-    const s=studio(g),c=hues[k]
-    s.ball(c,0,3.1,0,1.9,2.3,1.9);s.ball(0xffffff,0,3.1,0,1.93,.25,1.93)
-    s.box(0x8a5a2c,0,0,0,1.3,.9,1.3)
-    for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]])s.beam(0x5a4636,[dx*.6,.4,dz*.6],[dx*.9,1.4,dz*.9],.03)
-    s.beam(0x5a4636,[0,5.3,0],[0,balloonY-34.5,0],.05)
-    s.ball(0xe2b08f,-.3,.65,0,.15);s.ball(0xe2b08f,.3,.65,.1,.15)
-    s.finish()
-  }
+  const hues=[0xe94b4b,0xf2c12e,0x3b8fe0,0x46b37a,0xf07ab2,0x9b6ad6,0xff8a3d,0x34c6c6]
+  const balloons=hues.map((h,k)=>ir.balloon(scene,k,h))
 
   // French Revolution: a closed circuit above the well with a vertical loop over the carousel.
   const pts=[
@@ -289,15 +258,7 @@ export function createPark(mobile){
     b.put('box',0xb22a22,c.x,c.y,c.z,.16,.12,1.3,quat.clone())
     if(i%18===0&&!(f.p.x>63&&f.p.x<84&&abs(f.p.z)<4))b.beam(0x9aa3ad,[f.p.x,f.p.y+.3,f.p.z],[f.p.x,vaultY(f.p.x,f.p.z),f.p.z],.09)
   })
-  const coaster=[]
-  for(let k=0;k<5;k++){
-    const g=new T.Group();scene.add(g);coaster.push(g)
-    const s=studio(g)
-    s.box(k?0xf2c12e:0xd23a2e,0,.45,0,2.1,.7,1.5);s.box(0x23242a,-.55,.95,0,.18,.6,1.36)
-    for(const sz of [-.36,.36]){s.ball(0xe2b08f,-.15,1.25,sz,.15);s.box([0x3d7fd1,0xf28fb3,0x4caf7a,0xffffff][(k+(sz>0))%4],-.15,.95,sz,.3,.4,.32)}
-    if(!k)s.ball(0xd23a2e,1.1,.45,0,.4,.35,.75)
-    s.finish()
-  }
+  const coaster=[0,1,2,3,4].map(k=>ir.coasterCar(scene,k))
   const yTop=40
   let ride=0
 
@@ -357,9 +318,9 @@ export function createPark(mobile){
   for(const [title,sub,w,x,y,z,a,bg] of signs)sign(scene,title,sub,w,x,y,z,a,bg)
 
   const views=[
-    [104,EYE,-19,-1.63,.12,74],
+    [102,EYE,-17,-2.3,.3,74],
     [0,EYE,18.2,0,-.6,70],
-    [-34,EYE,-2,-2.22,.14,74],
+    [-36,EYE,4,-2.3,.2,74],
     [60,FLOOR[1]+EYE,27.5,.47,.59,74],
     [-20,FLOOR[2]+EYE,-25.8,PI/2+.35,-.12,74],
     [70,FLOOR[3]+EYE,29,-.81,.3,74],
@@ -382,11 +343,13 @@ export function createPark(mobile){
   let last=0
   function update(i,elapsed,pose,auto){
     const t=performance.now()/1000,dt=last?min(.1,t-last):0;last=t
-    carousel.rotation.y=t*.42
-    cups.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
+    merry.spin.rotation.y=t*.42
+    merry.bob.forEach((g,k)=>g.position.y=.32*sin(t*2.1+k*PI))
+    cups.spin.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
+    logs.forEach((g,k)=>flumeAt((((t*3-k*13.7)%41)+41)%41,g))
     floats.forEach((g,k)=>{parade.at(t*1.2-k*15,at);g.position.set(at[0],0,at[1]);g.rotation.y=-at[2]})
     monorail.forEach((g,k)=>{rail.at(t*4.2-k*5.6,at);g.position.set(at[0],railY+.45,at[1]);g.rotation.y=-at[2]})
-    balloons.forEach((g,k)=>{balloonRail.at(t*1.1+k*balloonRail.total/8,at);g.position.set(at[0],34.5+.25*sin(t*.9+k),at[1]);g.rotation.y=-at[2]+.15*sin(t*.5+k)})
+    balloons.forEach((g,k)=>{balloonRail.at(t*1.1+k*balloonRail.total/8,at);g.position.set(at[0],34.2+.25*sin(t*.9+k),at[1]);g.rotation.y=-at[2]+.15*sin(t*.5+k)})
     // The train speeds up on the way down and slows at the top of the loop.
     const head=frames[Math.floor(ride*N)%N]
     ride=(ride+dt*sqrt(30+2*9.8*max(0,yTop-head.p.y))/length)%1

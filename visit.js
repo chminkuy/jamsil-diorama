@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {icon} from './icons.js?v=r65'
+import {icon} from './icons.js?v=r66'
 const {clamp,lerp,smoothstep}=T.MathUtils
 const $=s=>document.querySelector(s)
 const stops={
@@ -126,7 +126,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
     $('#loading').textContent=({sky:'서울스카이',aqua:'아쿠아리움',park:'롯데월드 어드벤처'})[which]+' 준비 중'
     try{
       if(!memory[which]){
-        const mod=await (which==='sky'?import('./seoul-sky.js?v=r65'):which==='park'?import('./adventure-indoor.js?v=r65'):import('./aquarium.js?v=r65'))
+        const mod=await (which==='sky'?import('./seoul-sky.js?v=r66'):which==='park'?import('./adventure-indoor.js?v=r66'):import('./aquarium.js?v=r66'))
         if(id!==request)return
         if(which!=='sky')stops[which]=mod.stops
         memory[which]=which==='sky'?mod.createSky(scene,tower):which==='park'?mod.createPark(mobile):mod.createAqua(mobile)
@@ -159,7 +159,7 @@ export function visits({scene,tower,camera,canvas,mobile,start,end,close}){
       button.onclick=()=>select(i,!i)
       controls.append(button)
     }
-    if(which==='park'){parkMap??=(await import('./park-map.js?v=r65')).createParkMap(model.scene);if(id!==request)return;parkMap.show()}
+    if(which==='park'){parkMap??=(await import('./park-map.js?v=r66')).createParkMap(model.scene);if(id!==request)return;parkMap.show()}
     select(first,which==='sky')
   }
   $('#sky').onclick=()=>enter('sky');$('#aqua').onclick=()=>enter('aqua');$('#park').onclick=()=>enter('park')
