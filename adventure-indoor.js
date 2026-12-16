@@ -7,13 +7,13 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r87'
-import {createIndoorRides} from './indoor-rides.js?v=r87'
-import {createExtras} from './indoor-extras.js?v=r87'
-import {createVillage} from './indoor-village.js?v=r87'
-import {createAttractions} from './indoor-attractions.js?v=r87'
-import {createCrowd} from './indoor-people.js?v=r87'
-import {createCarouselGuests} from './carousel-guests.js?v=r87'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r88'
+import {createIndoorRides} from './indoor-rides.js?v=r88'
+import {createExtras} from './indoor-extras.js?v=r88'
+import {createVillage} from './indoor-village.js?v=r88'
+import {createAttractions} from './indoor-attractions.js?v=r88'
+import {createCrowd} from './indoor-people.js?v=r88'
+import {createCarouselGuests} from './carousel-guests.js?v=r88'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -69,7 +69,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}),at2=createAttractions(ir,{L,R,FLOOR,WELL})
+  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R,L,course}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}),at2=createAttractions(ir,{L,R,FLOOR,WELL})
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -194,7 +194,7 @@ export function createPark(mobile){
 
   // Carousel (13) on the east side of 1F and the spinning baskets (9) on the south side.
   const merry=ir.carousel(scene,81,0)
-  const cups=ir.cups(scene,-48,21),baskets=cups.baskets
+  const cups=ir.cups(scene,-72,16),baskets=cups.baskets
 
   // Magic Island passage on 2F and the main gate on 1F.
   b.box(0xeaf7ff,-70,FLOOR[1]+2.6,-R+.25,9,5.2,.2,0,'lamp')
@@ -305,7 +305,7 @@ export function createPark(mobile){
     ['후룰라이드','1F · 8번',7,-92,4.6,16.95,PI,'#2f2a20'],
     ['아이스링크','B3',13,0,-9,-16.95,0,'#1c4f7a'],
     ['회전목마','1F · 13번',9,81,9.8,-9.2,0,'#7a2740'],
-    ['회전바구니','1F · 9번',8,-48,5.6,25.5,PI,'#2e5f8a'],
+    ['회전바구니','1F · 9번',8,-72,5.6,21.5,PI,'#2e5f8a'],
     ['후렌치 레볼루션','2F · 26번',12,74,17.4,-25.9,0,'#8a1f17'],
     ['월드모노레일','3F · 29번',10,-20,11,23.9,PI,'#1f4f9a'],
     ['콩X고질라 더 라이드','3F · 28번',11,-70,16.6,-R+.2,0,'#2d5a2a'],

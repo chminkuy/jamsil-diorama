@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import {studio,tau,sign,tiles} from './indoor-kit.js?v=r87'
+import {studio,tau,sign,tiles} from './indoor-kit.js?v=r88'
 const {sin,cos,PI}=Math
 const cream=0xe8e4da,graphite=0x293342,aluminium=0xa9b6c3,navy=0x1c3955,gold=0xffdfa1
 const glassMaterial=new T.ShaderMaterial({

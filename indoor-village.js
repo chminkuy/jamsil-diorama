@@ -134,7 +134,7 @@ export function createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}){
     f.tube(0xefe8dc,gx,-3.8,0,2.2,14.4,1.9,24)
     f.tube(0xe8dccb,gx,3.85,0,5.2,.9,4.6,36);f.tube(0x7fd0f0,gx,4.35,0,4.7,.12,4.7,36,.25)
     for(let a=0;a<36;a++)f.ball(GLOW,gx+5.25*cos(a/36*tau),4.1,5.25*sin(a/36*tau),.1,1)
-    f.add(sphere,0xf2f6ff,gx,7.6,0,3.3,3.3,3.3,0,.3)
+    f.add(sphere,0xf6d776,gx,7.6,0,3.3,3.3,3.3,0,.5)
     for(const yy of [-1.4,0,1.4]){const rr=sqrt(3.3*3.3-yy*yy)+.05;for(let a=0;a<24;a++)f.ball(GLOW,gx+rr*cos(a/24*tau),7.6+yy,rr*sin(a/24*tau),.09,1)}
     f.beam(0x8d96a0,[gx,vaultY(gx,0),0],[gx,36.5,0],.06)
     for(let i=0;i<7;i++){const r=1.5-.17*i;f.tube([0xd23a2e,0xffffff,0x2f9a5a][i%3],gx,36-i*1.05,0,r,1.05,r-.17,14,.45)}

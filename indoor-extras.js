@@ -3,40 +3,82 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r87'
+import {sign} from './indoor-kit.js?v=r88'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
-export function createExtras(ir,{WELL,R}){
+export function createExtras(ir,{WELL,R,L,course}){
   const {node,builder,guest}=ir
   const motion=[]                                   // (t) => void
   const tilt=a=>new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),a)
   const pick=(a,k)=>a[Math.abs(k)%a.length]
 
-  // ---------- Roti Train (10): a toy train on an oval track ----------
-  function rotiTrain(scene,cx,cz){
-    const A=9,B=5,root=node(scene,cx,0,cz),f=builder(root,true)
-    const at=u=>[A*cos(u),B*sin(u)]
-    for(let k=0;k<72;k++){
-      const u=k/72*tau,[x,z]=at(u),[x2,z2]=at(u+tau/72),h=atan2(z2-z,x2-x)
-      f.box(0x6f4a2c,x,.08,z,.5,.1,1.5,-h+PI/2)
-      for(const s of [-.55,.55]){const nx=-sin(h)*s,nz=cos(h)*s;f.box(0xb9bec6,x+nx,.2,z+nz,(2*PI*A/72)*1.05,.08,.08,-h)}
-      if(k%6===0)f.ball(0xfff1b8,x*1.12,.5,z*1.28,.1,1)
+  // ---------- Roti Train (10): a toy train on the loop that rings the rink, with a painted blue dashed lane ----------
+  function rotiTrain(scene){
+    const c=course(40,20.2),at=[0,0,0],nx=[0,0,0],root=node(scene,0,0,0),f=builder(root,true)
+    for(let s=0;s<c.total;s+=2.4){c.at(s,at);f.box(0x2f6fc4,at[0],.03,at[1],1.3,.02,.28,-at[2])}
+    for(let s=0;s<c.total;s+=1.8){
+      c.at(s,at);c.at(s+1.8,nx)
+      f.box(0x6f4a2c,at[0],.07,at[1],.32,.08,1.5,-at[2])
+      for(const o of [-.55,.55]){
+        const ox=-sin(at[2])*o,oz=cos(at[2])*o,px=-sin(nx[2])*o,pz=cos(nx[2])*o
+        f.beam(0xb9bec6,[at[0]+ox,.2,at[1]+oz],[nx[0]+px,.2,nx[1]+pz],.07,.07)
+      }
     }
-    f.box(0xe9dcc0,0,.04,0,A*2.4,.03,B*2.8)       // a strip of painted ground
-    f.box(0xc8553d,A+2.4,1.2,-1,2.6,2.4,3);f.box(0xf2c12e,A+2.4,2.6,-1,3,.3,3.4);f.box(0xfff0cf,A+1.08,1.3,-1,.06,1.2,2,0,1)
+    for(let s=0;s<c.total;s+=9.6){c.at(s,at);f.tube(0x3a3f4a,at[0]-sin(at[2])*1.4,.7,at[1]+cos(at[2])*1.4,.05,1.4,.05,6);f.ball(0xfff1b8,at[0]-sin(at[2])*1.4,1.45,at[1]+cos(at[2])*1.4,.12,1)}
+    // a small red station on the north straight
+    f.box(0xc8553d,8,1.3,-23.6,7,2.6,2.6);f.box(0xf2c12e,8,2.75,-23.6,7.6,.3,3.2);f.box(0xfff0cf,8,1.3,-22.28,5,1.3,.06,0,1)
     f.build()
     const cars=[0,1,2,3].map(k=>{
       const g=node(root),b=builder(g,true),col=[0xd23a2e,0xf2c12e,0x3d7fd1,0x4caf7a][k]
-      if(!k){b.box(0x23242a,0,.45,0,1.6,.5,.95);b.box(0x2f6fc4,.35,.95,0,1,.9,.9);b.box(0xc9a347,-.45,1.3,0,.7,.7,.9);b.box(0x1f2b3a,-.45,1.75,0,.9,.1,1.0);b.tube(0x23242a,.7,1.55,0,.16,.7,.16,8);b.ball(0xfff6cc,.95,.55,0,.16,1);b.ball(0xfff6cc,.95,.55,0,.1,1)}
+      if(!k){b.box(0x23242a,0,.45,0,1.6,.5,.95);b.box(0x2f6fc4,.35,.95,0,1,.9,.9);b.box(0xc9a347,-.45,1.3,0,.7,.7,.9);b.box(0x1f2b3a,-.45,1.75,0,.9,.1,1.0);b.tube(0x23242a,.7,1.55,0,.16,.7,.16,8);b.ball(0xfff6cc,.95,.55,0,.16,1)}
       else{b.box(0x23242a,0,.25,0,1.5,.2,.9);b.box(col,0,.65,0,1.4,.55,.95);b.box(0xffffff,0,.95,0,1.5,.08,1.0);for(let q=0;q<2;q++)guest(b,k*3+q,-.35+q*.7,.55,0,.8,true)}
       for(const x of [-.5,.5])for(const z of [-.46,.46])b.box(0x15191f,x,.15,z,.3,.3,.08)
       b.build();return g
     })
     motion.push(t=>cars.forEach((g,k)=>{
-      const u=t*.28-k*.32,[x,z]=at(u),[x2,z2]=at(u+.01)
-      g.position.set(x,0,z);g.rotation.y=atan2(-(z2-z),x2-x)
+      c.at(t*3-k*2.1+100,at);g.position.set(at[0],0,at[1]);g.rotation.y=-at[2]
     }))
+  }
+
+  // ---------- the rink's golden centrepiece: orbiting rings round a glowing sphere, as on the guide map ----------
+  function armillary(scene,gx=27.5,gy=7.6){
+    const root=node(scene,gx,gy,0)
+    const rings=[[3.6,.12,0xf2c12e],[4.1,.1,0xd9a931],[4.6,.09,0xf6dc8a]].map(([r,w,col],k)=>{
+      const n=node(root,0,0,0),b=builder(n,true);b.hoop(col,r,0,w,.5,56)
+      for(let q=0;q<4;q++){const a=q/4*tau;b.ball(0xfff1b8,r*cos(a),0,r*sin(a),.16,1)}
+      b.build();return n
+    })
+    motion.push(t=>rings.forEach((n,k)=>{n.rotation.set(1.0+k*.55+.2*sin(t*.3+k),t*(.5+.2*k)*(k%2?-1:1),k*.9)}))
+  }
+
+  // ---------- A small piazza of red-roofed houses, as in the map's old-town corner ----------
+  const roofGeo=new T.ConeGeometry(.7071,1,4);roofGeo.rotateY(PI/4)
+  function piazza(scene){
+    const f=builder(scene,true),WALLS=[0xf6e1b4,0xf4c9a8,0xe8d5a5,0xf2d9c2,0xe9c4a0],ROOFS=[0xc8553d,0xb4472f,0xd8683f]
+    const house=(x,z,w,d,h,sg,k)=>{
+      const wc=WALLS[k%5],rc=ROOFS[k%3],fz=z+sg*d/2
+      f.box(wc,x,h/2,z,w,h,d);f.add(roofGeo,rc,x,h+1.0,z,w+.8,2.0,d+.8,0)
+      f.box(0x8a6a4a,x+w*.28,h+1.6,z-sg*d*.15,.7,1.4,.7)                       // chimney
+      f.box(0x6f4a2c,x-w*.22,1.1,fz+sg*.04,1.0,2.2,.08)                         // door
+      for(const wx of [.18,.34]){
+        f.box(0x4a6fa5,x+w*wx,h*.62,fz+sg*.04,.8,1.1,.06);f.box(0xffe9a8,x+w*wx,h*.62,fz+sg*.07,.6,.9,.04,0,1)
+        f.box(0x3f9c6b,x+w*wx-.55,h*.62,fz+sg*.06,.3,1.1,.05);f.box(0x3f9c6b,x+w*wx+.55,h*.62,fz+sg*.06,.3,1.1,.05)
+        f.box(0xd8683f,x+w*wx,h*.62-.7,fz+sg*.2,.9,.2,.3);f.ball(0xe94a6a,x+w*wx,h*.62-.5,fz+sg*.25,.18)
+      }
+      f.box(0xf2c12e,x-w*.22,h*.62,fz+sg*.05,.7,1,.05)
+    }
+    const row=[[-80,5.4,4.4],[-74,5,5.4],[-68,5.4,4.0]]
+    row.forEach(([x,w,h],k)=>{house(x,-13.6,w,4,h,1,k);house(x+1.2,-4.4,w,4,h*.95,-1,k+2)})
+    // campanile at the west end, fountain in the middle, trees and festoon lights
+    f.box(0xf0dcc0,-85,6,-9,2.6,12,2.6);f.add(roofGeo,0xb4472f,-85,13.4,-9,3.4,3.6,3.4,0)
+    for(const y of [8,10])for(const q of [-1,1])f.box(0x3a2f26,-85,y,-9+q*1.31,.7,1.1,.05)
+    f.ball(0xf2c12e,-85,15.5,-9,.2,1)
+    f.tube(0xd8cdbd,-72,.3,-9,1.9,.6,1.9,20);f.tube(0x6ec3e6,-72,.62,-9,1.7,.08,1.7,20,.2);f.tube(0xd8cdbd,-72,1.1,-9,.3,1.4,.3,10);f.tube(0xd8cdbd,-72,1.8,-9,1,.15,.7,14)
+    for(const [tx,tz] of [[-77,-9],[-67,-9]]){f.tube(0x6a4a2c,tx,.9,tz,.14,1.8,.1,6);f.ball(0x3f9c4f,tx,2.4,tz,.9,0,1.0,.9)}
+    for(let x=-83;x<=-65;x+=1.4){const y=4.8-.7*Math.sin((x+83)/18*PI)*.5;f.ball(0xffb347,x,y,-9+Math.sin(x)*.3,.09,1)}
+    f.box(0xdcc8a6,-74,.02,-9,22,.03,11)                                        // paved piazza
+    f.build()
   }
 
   // ---------- Battleground (11): a walk-through shooting theatre ----------
@@ -84,13 +126,20 @@ export function createExtras(ir,{WELL,R}){
     [20,'언더씨킹덤',0x2a6f95],[21,'유레카',0x7b4b94],[22,'스윙팡팡',0xe94a40],[23,'매직붕붕카',0x46b37a]]
   const KX=k=>27+4.5*k
   function kids(scene){
-    const f=builder(scene,true),z=-29.4
+    const f=builder(scene,true),z0=-29.4
+    // a pastel play-yard floor under the whole cluster, and bunting strung between the booths
+    for(let i=0;i<19;i++)for(let j=0;j<4;j++)f.box((i+j)%2?0xf9e3ec:0xe3f1fb,28.5+i*3,.025,-31+j*3,3,.02,3)
     KIDS.forEach(([n,name,col],k)=>{
-      const x=KX(k)
-      f.box(col,x,1.9,z,4,3.8,1.6);f.box(0xfff3d6,x,3.95,z+.2,4.4,.3,2.1);f.box(pick([0xf2c12e,0xe94a40,0x3b8fe0],k),x,4.4,z+.2,3,.5,1.5)
+      const x=KX(k),z=z0+(k%2)*1.9,tall=k%3===0?1.7:1,H=3.8*tall
+      f.box(col,x,H/2,z,4,H,1.6);f.box(0xfff3d6,x,H+.15,z+.2,4.4,.3,2.1);f.box(pick([0xf2c12e,0xe94a40,0x3b8fe0],k),x,H+.6,z+.2,3,.5,1.5)
+      if(k%3===0){f.tube(pick([0xe94a40,0x3b8fe0,0x9b59b6,0xf2a541],k),x,H+2.0,z+.2,1.9,2.2,.12,12);f.ball(0xf2c12e,x,H+3.3,z+.2,.18,1)}
+      else if(k%3===1)f.ball(pick([0xf28fb3,0x7bd0e8,0xf2c12e],k),x,H+1.1,z+.2,1.5,.9,1.0)
       f.box(0xfff0cf,x,1.4,z+.82,2.2,1.8,.06,0,1)
       for(const s of [-1.6,1.6])f.ball(0xfff1b8,x+s,3.7,z+1.0,.12,1)
       sign(scene,name,`1F · ${n}번`,3.5,x,3.0,z+.86,0,'#'+col.toString(16).padStart(6,'0'))
+      if(k){const px=KX(k-1),pz=z0+((k-1)%2)*1.9,ph=3.8*((k-1)%3===0?1.7:1);const y1=ph+.5,y2=H+.5
+        f.beam(0xffffff,[px+1,y1,pz+1],[x-1,y2,z+1],.03,.03)
+        for(let q=1;q<5;q++){const u=q/5;f.ball(pick([0xe94a40,0xf2c12e,0x3b8fe0,0x46b37a],k+q),px+1+(x-px-2)*u,y1+(y2-y1)*u-.32*Math.sin(u*PI)-.25,pz+1+(z-pz)*u,.2,0,.28,.06)}}
     })
     f.build()
     // 어린이범퍼카 (17): little cars bumping around a ring
@@ -201,7 +250,7 @@ export function createExtras(ir,{WELL,R}){
 
   return {
     build(scene){
-      rotiTrain(scene,50,8);battleground(scene,101,-18);flyventure(scene,101,18)
+      rotiTrain(scene);armillary(scene);piazza(scene);battleground(scene,101,-18);flyventure(scene,101,18)
       kids(scene);folkStreet(scene,13.5);underland(scene)
     },
     update(t){for(const m of motion)m(t)},
