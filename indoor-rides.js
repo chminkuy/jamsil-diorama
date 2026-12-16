@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r86'
+import {createKit} from './ride-kit.js?v=r87'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -43,22 +43,26 @@ export function createIndoorRides(T){
       const L=Math.hypot(x2-x1,y2-y1);E((x1+x2)/2,(y1+y2)/2,dz,L/2+r*1.15,r,r,col,Math.atan2(y2-y1,x2-x1))
     }
     const mane=MANES[(k*5+(k>>2))%6],blanket=BLANKET[(k*3+(k>>1))%6],trim=k%5===2?0xd23a2e:GOLD
-    // barrel, chest and rump
-    E(0,0,0,.64,.35,.3,coat);E(.42,.1,0,.33,.37,.29,coat);E(-.45,.06,0,.32,.35,.29,coat)
-    // neck, head, muzzle and ears
-    E(.72,.52,0,.34,.16,.15,coat,1.0);E(1.1,.8,0,.31,.125,.115,coat,-.55);E(1.27,.67,0,.1,.095,.09,0xf1e6d6)
-    for(const z of [-.06,.06])E(.97,1.0,z,.035,.09,.03,coat,.25)
-    for(const z of [-.1,.1])E(1.14,.84,z,.032,.032,.02,0x2a1a12)
-    // mane along the crest, forelock and a flowing tail
-    for(const [x,y,w] of [[.55,.55,.1],[.64,.7,.095],[.74,.84,.09],[.85,.95,.085]])E(x-.07,y,0,w,w*1.1,.05,mane)
-    E(.98,1.01,0,.05,.09,.045,mane,.9)
-    E(-.74,.04,0,.1,.17,.08,mane,-.5);E(-.86,-.24,0,.08,.2,.07,mane,-1.3);E(-.9,-.55,0,.07,.18,.06,mane,-1.5)
-    // legs: the near front leg is lifted, as the horses canter on the poles
-    for(const z of [-.17,.17]){
-      S(-.42,-.05,-.5,-.45,z,.14,coat);S(-.5,-.45,-.4,-.84,z,.085,coat);E(-.38,-.9,z,.075,.04,.075,0x6b4a2a)
-    }
-    S(.45,-.05,.5,-.5,-.17,.125,coat);S(.5,-.5,.44,-.86,-.17,.08,coat);E(.43,-.92,-.17,.075,.04,.075,0x6b4a2a)
-    S(.45,-.05,.72,-.3,.17,.125,coat);S(.72,-.3,.6,-.62,.17,.08,coat);E(.58,-.68,.17,.075,.04,.075,0x6b4a2a)
+    // body: deep chest, slim waist, rounded croup
+    E(0,.02,0,.6,.31,.27,coat);E(.4,.1,0,.34,.38,.28,coat);E(-.46,.08,0,.34,.34,.28,coat)
+    // arched neck, thick at the shoulder and fine under the head
+    E(.6,.4,0,.3,.21,.21,coat,.75);E(.8,.56,0,.27,.17,.17,coat,.9);E(.95,.7,0,.2,.14,.14,coat,1.0)
+    // head: broad brow, cheek, long tapering muzzle, flared nostril and a dark eye
+    E(1.08,.84,0,.2,.15,.14,coat,-.35);E(1.27,.72,0,.25,.1,.1,coat,-.75);E(1.41,.6,0,.12,.082,.08,0xf1e2d2,-.75)
+    E(1.46,.57,.06,.02,.025,.02,0x7a4a42);E(1.46,.57,-.06,.02,.025,.02,0x7a4a42)
+    for(const z of [-.1,.1]){E(1.2,.83,z*1.1,.045,.045,.022,0x241610);E(1.0,1.0,z*.8,.03,.1,.03,coat,.15);E(1.01,.99,z*.8,.014,.06,.014,0xf3b9a8,.15)}
+    // mane: layered locks down the crest, spilling to both sides, and a forelock
+    for(let i=0;i<7;i++){const t=i/6,x=.52+t*.46,y=.5+t*.4
+      for(const z of [-.09,.09])E(x-.11,y-.03,z,.1,.11,.045,mane,.6+t*.3)
+      E(x-.08,y+.04,0,.09,.1,.05,mane,.6)}
+    E(1.12,.98,0,.07,.09,.05,mane,.6)
+    // tail: a full plume swept back in an arc
+    E(-.78,.14,0,.17,.085,.085,mane,.45);E(-.95,-.04,0,.17,.08,.08,mane,.9);E(-1.03,-.27,0,.17,.075,.075,mane,1.3);E(-1.04,-.5,0,.16,.065,.065,mane,1.45);E(-1.0,-.7,0,.09,.05,.05,mane,1.2)
+    // legs: slender, bent at knee and fetlock, with dark hooves; the near fore is lifted
+    const hoof=0x4a2f1c,leg=(x0,y0,x1,y1,x2,y2,z,r)=>{S(x0,y0,x1,y1,z,r,coat);S(x1,y1,x2,y2,z,r*.62,coat);E(x2-.01,y2-.05,z,.06,.045,.06,hoof)}
+    for(const z of [-.15,.15])leg(-.44,-.05,-.55,-.42,-.42,-.8,z,.115)
+    leg(.42,-.05,.5,-.4,.45,-.82,-.15,.105)
+    leg(.42,-.05,.78,-.2,.7,-.58,.15,.105)
     // saddle blanket with gold edge, saddle, pommel and the blue chest strap
     E(0,.25,0,.36,.09,.22,trim);E(0,.27,0,.34,.085,.21,blanket);E(-.1,.35,0,.2,.05,.16,0xa8552a);E(.22,.37,0,.07,.08,.08,GOLD2)
     E(.43,.08,0,.06,.3,.29,0x1f4aa0)
