@@ -7,13 +7,14 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r66'
-import {createIndoorRides} from './indoor-rides.js?v=r66'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r67'
+import {createIndoorRides} from './indoor-rides.js?v=r67'
+import {createExtras} from './indoor-extras.js?v=r67'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
-const FLOOR=[0,7,13.5,20]          // 1F, 2F, 3F, 4F
-const EDGE=[0,22,24,26]            // inner edge of each gallery, measured from the hall axis
+const FLOOR=[0,7,13.5,20,-3.7]     // 1F, 2F, 3F, 4F, B1F
+const EDGE=[0,22,24,26,0]            // inner edge of each gallery, measured from the hall axis
 const WELL={x:34,z:17,y:-11}       // the opening down to the ice rink
 const WALL=28,VR=41.25,VY=3.25     // walls carry a vault of radius VR whose axis is at VY
 const EYE=1.65
@@ -25,9 +26,13 @@ export const stops=[
   ['후렌치 레볼루션','wheel',13],
   ['월드모노레일 3F','train',12],
   ['풍선비행 4F','sky',12],
-  ['매직아일랜드 연결통로','pin',11]
+  ['매직아일랜드 연결통로','pin',11],
+  ['키즈 빌리지 1F','walk',12],
+  ['플라이벤처 · 로티트레인','sky',12],
+  ['민속박물관 저자거리 3F','pin',12],
+  ['언더랜드 B1F','view',13]
 ]
-const LEVEL=[0,0,0,1,2,3,1]
+const LEVEL=[0,0,0,1,2,3,1,0,0,2,4]
 
 // A racetrack outline at distance r from the hall axis, walked by length.
 // at(s) gives [x,z,heading], heading measured from +x toward +z.
@@ -82,7 +87,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene),ir=createIndoorRides(T)
+  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R})
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -182,7 +187,7 @@ export function createPark(mobile){
   for(let k=-6;k<=6;k+=3)b.box(0xe8c766,-L-R+7.6,3.2,k,.2,6.4,.5)
   b.box(0xe8c766,-L-R+7.6,6.5,0,.3,.3,15.4)
   // Hurly-Burly flume (spot 8) along the south wall of the west end: a raised trough, a chute and a splash pool.
-  ir.flumeSet(scene)
+  ir.flumeSet(scene);ex.build(scene)
   const logs=[0,1,2].map(k=>{const g=ir.logBoat(scene,k);return g})
   const flumeAt=(u,g)=>{
     // trough, then the chute, then the splash pool; shrinks out of sight at both ends
@@ -301,7 +306,7 @@ export function createPark(mobile){
     ['리뉴얼 오픈 예정','1F · 7번',9,-L-R+7.2,7.4,0,PI/2,'#4a5260'],
     ['신밧드의 모험','1F · 6번',7,-92,4.6,-16.95,0,'#6b3a1f'],
     ['후룰라이드','1F · 8번',7,-92,4.6,16.95,PI,'#2f2a20'],
-    ['아이스링크','B3',13,0,-4.6,-16.95,0,'#1c4f7a'],
+    ['아이스링크','B3',13,0,-9,-16.95,0,'#1c4f7a'],
     ['회전목마','1F · 13번',9,81,9.8,-9.2,0,'#7a2740'],
     ['회전바구니','1F · 9번',8,-48,5.6,25.5,PI,'#2e5f8a'],
     ['후렌치 레볼루션','2F · 26번',12,74,17.4,-25.9,0,'#8a1f17'],
@@ -311,7 +316,6 @@ export function createPark(mobile){
     ['파라오의 분노','4F · 31번',11,20,23.6,-R+.2,0,'#7a5a17'],
     ['어크로스다크','4F · 32번',10,60,23.6,R-.2,PI,'#26264a'],
     ['풍선비행','4F · 30번',8,70,24.6,-R+.2,0,'#1b6c8a'],
-    ['키즈토리아','1F · 15번',8,-30,4.2,-R+.2,0,'#a8467a'],
     ['매직아일랜드','2F 연결통로',7,-70,FLOOR[1]+4.1,-R+.5,0,'#1d5f73'],
     ['롯데월드 어드벤처','정문',14,L+R-.5,9,0,-PI/2,'#7a2740']
   ]
@@ -324,13 +328,18 @@ export function createPark(mobile){
     [60,FLOOR[1]+EYE,27.5,.47,.59,74],
     [-20,FLOOR[2]+EYE,-25.8,PI/2+.35,-.12,74],
     [70,FLOOR[3]+EYE,29,-.81,.3,74],
-    [-45,FLOOR[1]+EYE,-25.5,-1.2,.08,72]
+    [-45,FLOOR[1]+EYE,-25.5,-1.2,.08,72],
+    [36,EYE,-12,.75,.06,74],
+    [84,EYE,24,1.3,.3,74],
+    [28,FLOOR[2]+EYE,28.5,PI/2+.12,.02,74],
+    [-28,FLOOR[4]+EYE,13,-.3,-.05,74]
   ]
   function view(i){return views[i]}
   function active(){}
   function limit(i,p){
     const f=LEVEL[i]
     p.y=FLOOR[f]+EYE
+    if(f===4){ex.limitB1(p);return}
     const ax=max(0,abs(p.x)-L),d=hypot(ax,p.z),lo=f?EDGE[f]+.7:0,hi=R-1.4
     if(d>hi||d<lo){
       const target=d>hi?hi:lo
@@ -343,6 +352,7 @@ export function createPark(mobile){
   let last=0
   function update(i,elapsed,pose,auto){
     const t=performance.now()/1000,dt=last?min(.1,t-last):0;last=t
+    ex.update(t)
     merry.spin.rotation.y=t*.42
     merry.bob.forEach((g,k)=>g.position.y=.32*sin(t*2.1+k*PI))
     cups.spin.rotation.y=t*.55;baskets.forEach((g,k)=>g.rotation.y=-t*(1.4+.2*k))
@@ -373,5 +383,5 @@ export function createPark(mobile){
     }
     return ''
   }
-  return {scene,view,active,update,limit,itinerary:[0,1,2,3,4,5,6]}
+  return {scene,view,active,update,limit,itinerary:[0,1,2,3,4,5,6,7,8,9,10]}
 }
