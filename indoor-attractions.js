@@ -2,11 +2,12 @@
 // arena, Kong x Godzilla, Pharaoh's Fury, Across the Dark, the balloon flight
 // and the Roti & Rori statues. Stylised from the public descriptions of the
 // rides (no photograph or official art is embedded). Frame: x along the hall, z across.
-import {sign} from './indoor-kit.js?v=r72'
+import * as T from './assets/three.module.min.js'
+import {sign} from './indoor-kit.js?v=r81'
 
 const {PI,sin,cos}=Math
 
-export function createAttractions(ir,{L,R,FLOOR}){
+export function createAttractions(ir,{L,R,FLOOR,WELL}){
   const {node,builder,guest}=ir
   const motion=[]
 
@@ -161,21 +162,62 @@ export function createAttractions(ir,{L,R,FLOOR}){
     sign(scene,'풍선비행','4F · 30번',4.2,x,y+4.2,z-.3,0,'#c8553d')
   }
 
+
+  // ---------- Main-gate arch sign: red arch, cream board, rainbow fan and a castle mark (hand drawn) ----------
+  function gateArch(scene){
+    const W=1024,H=512,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d')
+    const arch=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x,y+h);g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h);g.closePath()}
+    arch(8,8,W-16,H-8,150);g.fillStyle='#c8372f';g.fill();g.lineWidth=10;g.strokeStyle='#f0cd62';g.stroke()
+    arch(48,48,W-96,H-48,120);g.fillStyle='#fbf1d6';g.fill();g.lineWidth=6;g.strokeStyle='#d9a931';g.stroke()
+    // rainbow fan
+    const cx=W/2,cy=250,cols=['#e94b4b','#ff8a2b','#f7c62f','#4fb05a','#3b8fe0','#7a5ad6']
+    for(let i=0;i<cols.length;i++){g.beginPath();g.arc(cx,cy,150-i*18,Math.PI,0);g.lineWidth=18;g.strokeStyle=cols[i];g.stroke()}
+    // castle mark
+    g.fillStyle='#3476c0';g.fillRect(cx-46,cy-52,92,52)
+    for(const dx of [-58,34])g.fillRect(cx+dx,cy-82,24,82)
+    for(const dx of [-58,34]){g.beginPath();g.moveTo(cx+dx-4,cy-82);g.lineTo(cx+dx+12,cy-116);g.lineTo(cx+dx+28,cy-82);g.closePath();g.fill()}
+    g.beginPath();g.moveTo(cx-16,cy-52);g.lineTo(cx,cy-96);g.lineTo(cx+16,cy-52);g.closePath();g.fill()
+    g.fillStyle='#fbf1d6';g.beginPath();g.arc(cx,cy-14,12,Math.PI,0);g.fillRect(cx-12,cy-14,24,14);g.fill()
+    g.fillStyle='#c8372f';g.font='bold 74px sans-serif';g.textAlign='center'
+    g.fillText('롯데월드 어드벤처',cx,375);g.fillStyle='#3476c0';g.font='bold 34px sans-serif';g.fillText('LOTTE WORLD ADVENTURE',cx,430)
+    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
+    const m=new T.Mesh(new T.PlaneGeometry(7.6,3.8),new T.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.05}))
+    m.position.set(106.4,4.6,0);m.rotation.y=-PI/2;scene.add(m)
+    const f=builder(scene,true)
+    for(let k=0;k<26;k++){const a=k/25*PI,y=4.6-1.9+2.45*Math.sin(a),z=-3.6*Math.cos(a);f.ball(0xfff1b8,106.3,y,z,.08,1)}
+    f.build()
+  }
+
   // ---------- Roti and Rori statues by the gate path ----------
   function raccoon(f,x,z,y,face,girl){
-    const s=1,body=0x8a8f98,mask=0x2a2a30,cream=0xf4efe4
-    f.ball(body,x,y+1.5,z,1.15,0,1.4,1.0);f.ball(cream,x+sin(face)*.8,y+1.4,z+cos(face)*.8,.8,0,1.0,.4)
-    f.ball(body,x,y+3.5,z,.95,0,.85,.95)
-    f.ball(cream,x+sin(face)*.55,y+3.3,z+cos(face)*.55,.5,0,.4,.4);f.ball(mask,x+sin(face)*.9,y+3.35,z+cos(face)*.9,.18,0,.14,.1)
+    // Brown bear in a red vest, as the mascots are on the gate banners: no mask, no striped tail
+    const fur=0x8a5a38,furLt=0xa87650,muzzle=0xf0dcc0,red=0xd23a2e,sx=sin(face),cz=cos(face)
+    const at=(fw,sd,h)=>[x+sx*fw+cz*sd,y+h,z+cz*fw-sx*sd]
+    f.ball(fur,x,y+1.5,z,1.2,0,1.4,1.05)
+    f.ball(furLt,...at(.78,0,1.35),.75,0,.95,.35)
+    f.ball(red,x,y+1.95,z,1.24,0,.85,1.09)                  // vest
+    for(const e of [-1,1])f.ball(0xf6d36b,...at(.98,e*.3,2.1),.09)
+    f.ball(fur,x,y+3.55,z,1.0,0,.92,.98)                    // head
+    f.ball(muzzle,...at(.68,0,3.35),.46,0,.36,.4)
+    f.ball(0x2a1b14,...at(1.0,0,3.5),.16,0,.12,.1)          // nose
     for(const e of [-1,1]){
-      f.ball(mask,x+cos(face)*e*.5+sin(face)*.7,y+3.7,z-sin(face)*e*.5+cos(face)*.7,.28,0,.2,.12)
-      f.ball(0xffffff,x+cos(face)*e*.35+sin(face)*.82,y+3.7,z-sin(face)*e*.35+cos(face)*.82,.11)
-      f.ball(body,x+cos(face)*e*.75,y+4.4,z-sin(face)*e*.75,.3,0,.34,.2)
-      f.beam(body,[x+cos(face)*e*1.0,y+2.2,z-sin(face)*e*1.0],[x+cos(face)*e*1.35+sin(face)*.5,y+1.4,z-sin(face)*e*1.35+cos(face)*.5],.38)
+      f.ball(0x1d1512,...at(.82,e*.38,3.8),.1,0,.12,.06)    // eyes
+      f.ball(0xffffff,...at(.88,e*.4,3.84),.035)
+      f.ball(fur,...at(-.05,e*.78,4.3),.36,0,.34,.2)        // ears
+      f.ball(0xe0a58a,...at(.05,e*.78,4.3),.2,0,.2,.1)
+      f.ball(0xf0a0a0,...at(.82,e*.62,3.5),.13,0,.08,.04)   // cheeks
+      f.beam(fur,at(0,e*1.05,2.5),at(.55,e*1.4,1.35),.4)    // arms
+      f.ball(furLt,...at(.62,e*1.42,1.28),.26)
+      f.beam(fur,at(0,e*.55,.55),at(.5,e*.6,.1),.46)        // feet
     }
-    for(let k=0;k<5;k++){const t=k*.9;f.ball(k%2?mask:0xb6bac2,x-sin(face)*(1+t*.4),y+.7+t*.55,z-cos(face)*(1+t*.4),.42-k*.02,0,.42,.42)}
-    if(girl){f.ball(0xf06aa0,x+cos(face)*.55,y+4.55,z-sin(face)*.55,.3,0,.2,.2);f.ball(0xf06aa0,x+cos(face)*.15,y+4.55,z-sin(face)*.15,.3,0,.2,.2);f.ball(0xffd1e3,x+cos(face)*.35,y+4.55,z-sin(face)*.35,.14)}
-    else{f.ball(0x2e86ab,x+sin(face)*.4,y+2.55,z+cos(face)*.4,.28,0,.14,.14)}
+    f.ball(furLt,...at(-1.05,0,.9),.4)                      // little round tail
+    if(girl){
+      for(const e of [-1,1])f.ball(0xf06aa0,...at(.1,e*.42,4.62),.3,0,.2,.2)   // bow
+      f.ball(0xffd1e3,...at(.1,0,4.62),.14)
+    }else{
+      f.tube(red,...at(0,0,4.35),.5,.3,.5,16);f.tube(0xf4efe6,...at(0,0,4.32),.52,.08,.52,16) // red cap with a white band
+      f.ball(0xf6d36b,...at(.46,0,4.5),.08)
+    }
   }
   function raccoons(scene){
     const f=builder(scene,true)
@@ -197,7 +239,59 @@ export function createAttractions(ir,{L,R,FLOOR}){
     f.build()
   }
 
-  function build(scene){sinbad(scene);bumper(scene);kong(scene);pharaoh(scene);dark(scene);balloonFlight(scene);raccoons(scene);renewal(scene)}
+  
+  // ---------- Plazas after the photographs: a purple-and-cream diamond floor round the
+  // carousel, terracotta tiles round the rink well, red rails and little blue-roofed turrets ----------
+  function canvasTex(draw,size,repeat){
+    const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size)
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat[0],repeat[1]);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t
+  }
+  function plaza(scene){
+    const diamonds=canvasTex((g,n)=>{
+      g.fillStyle='#efe3cb';g.fillRect(0,0,n,n)
+      g.fillStyle='#6a3d72';g.beginPath();g.moveTo(n/2,0);g.lineTo(n,n/2);g.lineTo(n/2,n);g.lineTo(0,n/2);g.closePath();g.fill()
+      g.strokeStyle='#d9b45a';g.lineWidth=n/48;g.beginPath();g.moveTo(n/2,n*.12);g.lineTo(n*.88,n/2);g.lineTo(n/2,n*.88);g.lineTo(n*.12,n/2);g.closePath();g.stroke()
+      g.fillStyle='#efe3cb';g.beginPath();g.moveTo(n/2,n*.3);g.lineTo(n*.7,n/2);g.lineTo(n/2,n*.7);g.lineTo(n*.3,n/2);g.closePath();g.fill()
+      g.strokeStyle='#cdbb96';g.lineWidth=2;g.strokeRect(0,0,n,n)
+    },256,[11,11])
+    const disc=new T.Mesh(new T.CircleGeometry(23,96),new T.MeshStandardMaterial({map:diamonds,roughness:.38,metalness:.04,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
+    disc.rotation.x=-PI/2;disc.position.set(81,.09,0);scene.add(disc)
+    const f=builder(scene,true)
+    f.hoop(0xd9a931,23,.07,.12,0,128);f.hoop(0x6a3d72,22.4,.06,.3,0,128)
+    // terracotta ring round the rink well
+    const bricks=canvasTex((g,n)=>{
+      g.fillStyle='#b4573f';g.fillRect(0,0,n,n);g.strokeStyle='#8e3f2c';g.lineWidth=3
+      for(let r=0;r<4;r++){const y=r*n/4;g.beginPath();g.moveTo(0,y);g.lineTo(n,y);g.stroke();for(let c=0;c<2;c++){const x=(c+(r%2?.5:0))*n/2;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+n/4);g.stroke()}}
+      g.fillStyle='rgba(255,230,190,.12)';g.fillRect(0,0,n,n/4)
+    },128,[28,14])
+    const ox=WELL.x+6,oz=WELL.z+6,shape=new T.Shape()
+    shape.moveTo(-ox,-oz);shape.lineTo(ox,-oz);shape.lineTo(ox,oz);shape.lineTo(-ox,oz);shape.closePath()
+    const hole=new T.Path();hole.moveTo(-WELL.x,-WELL.z);hole.lineTo(WELL.x,-WELL.z);hole.lineTo(WELL.x,WELL.z);hole.lineTo(-WELL.x,WELL.z);hole.closePath();shape.holes.push(hole)
+    const g=new T.ShapeGeometry(shape);const uv=g.attributes.uv,pos=g.attributes.position
+    for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)/ox/2,pos.getY(i)/oz/2)
+    g.rotateX(-PI/2)
+    const ring=new T.Mesh(g,new T.MeshStandardMaterial({map:bricks,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
+    ring.position.y=.08;scene.add(ring)
+    // red rail with white balusters round the well
+    const rx=WELL.x+.35,rz=WELL.z+.35
+    for(const [x0,z0,x1,z1] of [[-rx,-rz,rx,-rz],[-rx,rz,rx,rz],[-rx,-rz,-rx,rz],[rx,-rz,rx,rz]]){
+      f.beam(0xc8372f,[x0,1.22,z0],[x1,1.22,z1],.16,.2);f.beam(0xf4efe6,[x0,.36,z0],[x1,.36,z1],.1,.1)
+      const n=Math.round(Math.hypot(x1-x0,z1-z0)/1.2)
+      for(let k=0;k<=n;k++){const u=k/n,X=x0+(x1-x0)*u,Z=z0+(z1-z0)*u;f.tube(0xf4efe6,X,.8,Z,.05,.88,.05,6)}
+    }
+    // turrets: cream drum, tiled band, windows, blue scale cone and a gold finial
+    const spots=[[-rx,-rz],[rx,-rz],[-rx,rz],[rx,rz],[0,-rz],[0,rz],[-rx,0],[rx,0],[-rx/2,-rz],[rx/2,-rz],[-rx/2,rz],[rx/2,rz]]
+    for(const [x,z] of spots){
+      f.tube(0xf0e2c4,x,1.5,z,.78,3,.74,14);f.tube(0xe0a52f,x,2.5,z,.8,.24,.8,14)
+      for(let k=0;k<4;k++){const a=k*PI/2+PI/4;f.box(0x3b6fb4,x+.76*cos(a),1.7,z+.76*sin(a),.3,.55,.06,-a+PI/2);f.box(0xffe39a,x+.77*cos(a),1.7,z+.77*sin(a),.18,.4,.05,-a+PI/2,1)}
+      f.tube(0xe8d3a8,x,3.15,z,.95,.2,.95,14)
+      for(let k=0;k<3;k++)f.tube(k%2?0x2f6fc4:0x3d82d8,x,3.5+k*.45,z,1.0-k*.33,.5,.78-k*.33,14)
+      f.tube(0xd9a931,x,4.95,z,.04,.5,.04,5);f.ball(0xf0cd62,x,5.25,z,.1,1)
+    }
+    f.build()
+  }
+
+  function build(scene){plaza(scene);sinbad(scene);bumper(scene);kong(scene);pharaoh(scene);dark(scene);balloonFlight(scene);raccoons(scene);gateArch(scene);renewal(scene)}
   function update(t){for(const m of motion)m(t)}
   return {build,update}
 }

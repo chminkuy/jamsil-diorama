@@ -7,12 +7,12 @@
 // Positions inside the hall are approximate.
 // Local frame: x runs along the hall (east +x), z across it (lake side +z).
 import * as T from './assets/three.module.min.js'
-import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r72'
-import {createIndoorRides} from './indoor-rides.js?v=r72'
-import {createExtras} from './indoor-extras.js?v=r72'
-import {createVillage} from './indoor-village.js?v=r72'
-import {createAttractions} from './indoor-attractions.js?v=r72'
-import {createCrowd} from './indoor-people.js?v=r72'
+import {studio,rng,tau,sign,tiles} from './indoor-kit.js?v=r81'
+import {createIndoorRides} from './indoor-rides.js?v=r81'
+import {createExtras} from './indoor-extras.js?v=r81'
+import {createVillage} from './indoor-village.js?v=r81'
+import {createAttractions} from './indoor-attractions.js?v=r81'
+import {createCrowd} from './indoor-people.js?v=r81'
 const {PI,sin,cos,hypot,max,min,sqrt,abs}=Math
 
 const L=80,R=33                    // straight half length and end radius of the hall
@@ -68,7 +68,7 @@ export function createPark(mobile){
   scene.fog=new T.Fog(0xeadfcc,120,360)
   const sun=new T.DirectionalLight(0xfff0d6,1.6);sun.position.set(30,90,25)
   scene.add(sun,new T.HemisphereLight(0xfff3e0,0x8c6d52,1.6))
-  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}),at2=createAttractions(ir,{L,R,FLOOR})
+  const b=studio(scene),ir=createIndoorRides(T),ex=createExtras(ir,{WELL,R}),vg=createVillage(ir,{course,L,R,FLOOR,EDGE,WELL,vaultY}),at2=createAttractions(ir,{L,R,FLOOR,WELL})
   const cream=new T.MeshLambertMaterial({color:0xf0e0c4,side:T.DoubleSide})
   const deck=new T.MeshLambertMaterial({color:0xd8c3a2})
   function slab(outer,inner,depth,y,mat){
@@ -214,7 +214,7 @@ export function createPark(mobile){
   const balloonRail=course(45,9.5),balloonY=41
   for(let s=0;s<balloonRail.total;s+=3){balloonRail.at(s,at);balloonRail.at(s+3,next);b.beam(0x8d96a0,[at[0],balloonY,at[1]],[next[0],balloonY,next[1]],.12)}
   for(let s=0;s<balloonRail.total;s+=15){balloonRail.at(s,at);b.beam(0x8d96a0,[at[0],balloonY,at[1]],[at[0],vaultY(at[0],at[1]),at[1]],.07)}
-  const hues=[0xe94b4b,0xf2c12e,0x3b8fe0,0x46b37a,0xf07ab2,0x9b6ad6,0xff8a3d,0x34c6c6]
+  const hues=[0xff8a2b,0xf7c62f,0x4fb05a,0xe94b4b,0xff8a2b,0xf7c62f,0x4fb05a,0x3b8fe0]   // orange, yellow and green, as in the photographs
   const balloons=hues.map((h,k)=>ir.balloon(scene,k,h))
 
   // French Revolution: a closed circuit above the well with a vertical loop over the carousel.
@@ -233,7 +233,7 @@ export function createPark(mobile){
       frames.push({p,t,up,side:new T.Vector3().crossVectors(t,up)})
     }
   }
-  const red=new T.MeshLambertMaterial({color:0xd23a2e}),steel=new T.MeshLambertMaterial({color:0xe8e4dc})
+  const red=new T.MeshLambertMaterial({color:0x2f6fc4}),steel=new T.MeshLambertMaterial({color:0xdbe8f7})
   scene.add(new T.Mesh(new T.TubeGeometry(curve,mobile?500:900,.26,8,true),red))
   for(const sx of [-1,1]){
     const side=new T.CatmullRomCurve3(frames.filter((_,i)=>i%2===0).map(f=>f.p.clone().addScaledVector(f.side,sx*.55).addScaledVector(f.up,.32)),true)
@@ -244,7 +244,7 @@ export function createPark(mobile){
     if(i%2)return
     basis.makeBasis(f.t,f.up,f.side);quat.setFromRotationMatrix(basis)
     const c=f.p.clone().addScaledVector(f.up,.22)
-    b.put('box',0xb22a22,c.x,c.y,c.z,.16,.12,1.3,quat.clone())
+    b.put('box',0x24508f,c.x,c.y,c.z,.16,.12,1.3,quat.clone())
     if(i%18===0&&!(f.p.x>63&&f.p.x<84&&abs(f.p.z)<4))b.beam(0x9aa3ad,[f.p.x,f.p.y+.3,f.p.z],[f.p.x,vaultY(f.p.x,f.p.z),f.p.z],.09)
   })
   const coaster=[0,1,2,3,4].map(k=>ir.coasterCar(scene,k))

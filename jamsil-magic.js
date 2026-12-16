@@ -1,4 +1,4 @@
-import { createRides } from './ride-park.js?v=r72';
+import { createRides } from './ride-park.js?v=r81';
 // Magic Island in local metres. Shorelines, bridge and monorail adapted from
 // © OpenStreetMap contributors, ODbL. Architectural details are illustrative.
 export function createIsland(THREE) {
@@ -82,8 +82,20 @@ export function createIsland(THREE) {
     const theta=atan2(end[0]-a[0],end[1]-a[1]);
     for(const sign of [-1,1]){
       const offset=([x,z])=>[x+cos(theta)*width*0.47*sign,z-sin(theta)*width*0.47*sign];
-      street(0xcbb39c,offset(a),offset(end),0.44,1,y+0.48);
-      street(ivory,offset(a),offset(end),0.47,0.18,y+1,'trim');
+      if (y<1) {
+        // White balustrade on a low plinth, with gold-capped posts, as on the real bridges.
+        const A=offset(a),B=offset(end),len=hypot(B[0]-A[0],B[1]-A[1]),n=Math.max(2,Math.round(len/0.8));
+        street(0xcbb39c,A,B,0.44,0.3,y+0.15);
+        street(0xfaf6ee,A,B,0.4,0.16,y+1.0,'trim');
+        for (let k=0;k<=n;k++) {
+          const u=k/n,x=A[0]+(B[0]-A[0])*u,z=A[1]+(B[1]-A[1])*u;
+          cyl(0xfaf6ee,x,y+0.65,z,0.09,0.7,0.07,6,'trim');
+          if (k%5===0) { box(0xfaf6ee,x,y+0.62,z,0.32,1.0,0.32,theta,'trim'); stone(gold,x,y+1.3,z,0.17,0.2,0.17,'lights'); }
+        }
+      } else {
+        street(0xcbb39c,offset(a),offset(end),0.44,1,y+0.48);
+        street(ivory,offset(a),offset(end),0.47,0.18,y+1,'trim');
+      }
     }
   }
   function lamp(x,z,y) {
@@ -257,6 +269,30 @@ export function createIsland(THREE) {
   for(const side of [-1,1]) {
     const [x,z]=local(4.04*side,-9.91);
     turret(x,z,11.2,14.1,1.07,4.12,blue,true);
+  }
+
+  // Ivy creeping up the keep walls and turret feet.
+  {
+    let ivySeed=777; const rnd=()=>{ ivySeed=(Math.imul(ivySeed,1664525)+1013904223)>>>0; return ivySeed/4294967296 };  // own generator: leaves the shop details unchanged
+    const greens=[0x3f8f4a,0x2f7a3f,0x58a85a,0x4b9a50];
+    const ivy=(u,y,face,off)=>{
+      const [x,z]=face==='z'?local(u,off):local(off,u);
+      stone(greens[Math.floor(rnd()*4)],x,y,z,0.38+rnd()*0.35,0.34+rnd()*0.3,0.3+rnd()*0.2,'plain');
+    };
+    for (const face of ['z','x']) for (const side of [-1,1]) {
+      for (let i=0;i<46;i++) {
+        const u=(rnd()*2-1)*9.4;
+        if (face==='z'&&Math.abs(u)<4.3) continue;       // keep the arched gateways clear
+        if (face==='x'&&Math.abs(u)<1.2) continue;
+        const reach=3.2+rnd()*5.2*(0.4+0.6*Math.abs(Math.sin(u*0.9)));
+        for (let j=0;j<3;j++) ivy(u+(rnd()-.5)*.8,3.7+j*reach/3+rnd()*.5,face,side*10.55);
+      }
+    }
+    // Ivy-clad turret feet at the moat corners.
+    for (const [px,pz] of [[8.75,8.95],[-8.75,8.95],[8.75,-8.95],[-8.75,-8.95]]) {
+      const [x,z]=local(px,pz);
+      for (let i=0;i<14;i++) { const a=rnd()*tau,r=3.05+rnd()*.2; stone(greens[i%4],x+sin(a)*r,3.4+rnd()*4.2,z+cos(a)*r,.4+rnd()*.3,.4,.4,'plain'); }
+    }
   }
 
   // Gabled waterside shops. Reinforced beams, awnings and dormers are near-view details.

@@ -3,7 +3,7 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r72'
+import {sign} from './indoor-kit.js?v=r81'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
