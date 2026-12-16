@@ -1,7 +1,7 @@
 // Indoor rides built with the same batched, vertex-coloured kit as the outdoor
 // Magic Island rides (ride-kit.js): each moving part is one merged mesh, and the
 // lamps (bulb = 1) glow warmly under the vault.
-import {createKit} from './ride-kit.js?v=r97'
+import {createKit} from './ride-kit.js?v=r98'
 
 const {PI,sin,cos}=Math,tau=PI*2
 const SKIN=[0xe2b08f,0xc98c64,0xf0c8a4,0x9a6a48],SHIRT=[0xd84a4a,0xf0c445,0x3d7fd1,0x4caf7a,0xf28fb3,0xffffff,0x6a5acd,0xff8a3d]
@@ -307,7 +307,6 @@ export function createIndoorRides(T){
     const g=node(scene),b=builder(g,true),col=[0x3f8f9f,0xc8553d,0xe0a53a][k%3]
     b.box(0x6b3a1f,0,.2,0,3.2,.4,1.4);b.box(col,0,.55,0,3.0,.3,1.5);for(const sz of [-.77,.77]){b.box(0x3b7fd0,0,.5,sz,3.0,.07,.05);b.box(0xf4ecd2,0,.62,sz,3.0,.05,.05)};b.ball(col,1.7,.5,0,.5,.45,.75);b.box(0x4a2a14,-1.6,.5,0,.2,.6,1.5)
     for(const x of [-.9,0,.9])b.box(0xd7c19a,x,.8,0,.4,.1,1.3)
-    for(let q=0;q<3;q++)rider(b,k*3+q+5,-1.0+q*.9,.82,0,.95)
     b.build();return g
   }
 

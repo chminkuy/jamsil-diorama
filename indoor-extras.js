@@ -3,7 +3,8 @@
 // (14-25), the Folk Museum street on 3F and the B1F Underland ring (1-5).
 // Positions are approximate. Frame: x along the hall (east +x), z across it.
 import * as T from './assets/three.module.min.js'
-import {sign} from './indoor-kit.js?v=r97'
+import {sign} from './indoor-kit.js?v=r98'
+import {createPeople} from './people-kit.js?v=r98'
 
 const {PI,sin,cos,abs,atan2}=Math,tau=PI*2
 
@@ -198,9 +199,10 @@ export function createExtras(ir,{WELL,R,L,course}){
     sign(scene,'입구','후룸라이드 대기',1.9,-74.5,4.0,23.9,-PI/2,'#2f9c5a');sign(scene,'입구','후룸라이드 대기',1.9,-74.3,4.0,23.9,PI/2,'#2f9c5a')
     sign(scene,'출구','후룸라이드',1.9,-61,4.0,21.8,PI,'#c8453a');sign(scene,'출구','후룸라이드',1.9,-61,4.0,22.0,0,'#c8453a')
     // guests: queue shuffles forward, boarders step onto the docked boat, riders climb out and leave by the exit corridor
-    const person=k=>{const g=ir.walker(scene,k+7);g.scale.setScalar(1.5);g.visible=false;return g}
+    const crowd=createPeople(scene,28)
+    const person=k=>({visible:false,position:new T.Vector3(),rotation:{y:0},walk:null,t:crowd.make({mode:'walk'}),pose(ph,amp){this.walk=amp?ph:null}})
     const FL=.54,wait=[-66.2,-65.2,-64.2]
-    const along=(pts,d)=>{let r=d;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(r<=l){const u=r/l;return [a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u,Math.atan2(-(c[1]-a[1]),c[0]-a[0])]}r-=l}return null}
+    const along=(pts,d)=>{let r=d;for(let i=1;i<pts.length;i++){const a=pts[i-1],c=pts[i],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(r<=l){const u=r/l;return [a[0]+(c[0]-a[0])*u,a[1]+(c[1]-a[1])*u,Math.atan2(c[0]-a[0],c[1]-a[1])]}r-=l}return null}
     const plen=pts=>{let l=0;for(let i=1;i<pts.length;i++)l+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return l}
     const SP=1.3
     const boarders=wait.map((x,k)=>({g:person(k),x,k,st:'wait',d:0,pts:null,pl:0}))
@@ -227,8 +229,9 @@ export function createExtras(ir,{WELL,R,L,course}){
       const a=path[lo],b=path[(lo+1)%n],f2=(s-seg[lo])/Math.max(1e-6,seg[lo+1]-seg[lo]),dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
       g.position.set(a[0]+dx*f2,a[1]+dy*f2,a[2]+dz*f2);g.rotation.set(0,Math.atan2(-dz,dx),Math.atan2(dy,Math.hypot(dx,dz)))}
     let stationS=0;for(let i=0;i<n;i++)if(path[i][1]<.7&&Math.abs(path[i][0]-SX)<.3&&path[i][2]===RZ){stationS=seg[i];break}
-    const boats=Array.from({length:5},(_,k)=>({g:ir.logBoat(scene,k),s:k*LEN/5,hold:0}))
+    const boats=Array.from({length:5},(_,k)=>({g:ir.logBoat(scene,k),s:k*LEN/5,hold:0,riders:[0,1,2].map(q=>Object.assign(crowd.make({mode:'sit',hat:false}),{cheer:(k+q)%3===0?0:(k+q)%3===1?.6:1}))}))
     boats.forEach(b=>at(b.s,b.g))
+    const qy=new T.Quaternion(),sc=new T.Vector3(),sp=new T.Vector3(),mm=new T.Matrix4(),UPV=new T.Vector3(0,1,0)
     let last=null
     motion.push(t=>{
       const dt=last==null?0:Math.min(.1,Math.max(0,t-last));last=t
@@ -243,14 +246,29 @@ export function createExtras(ir,{WELL,R,L,course}){
         at(b.s,b.g)
       })
       for(const w of boarders){
-        w.g.pose(w.st==='wait'?0:w.d*7,w.st==='wait'?0:1,t)
-        if(w.st==='board'){w.d+=SP*dt;if(w.d>=0){const r=along(w.pts,Math.min(w.d,w.pl));if(r){w.g.position.set(r[0],FL+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2]}if(w.d>=w.pl){w.g.visible=false;w.st='tail';w.d=0;w.pts=[[-73.3,23.6],[w.x,24.1]];w.pl=plen(w.pts)}}}
-        else if(w.st==='tail'){w.d+=SP*.8*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],FL+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.st='wait';w.g.rotation.y=0}}}
+        w.g.pose(w.d*4.74,w.st==='wait'?0:1,t)
+        if(w.st==='board'){w.d+=SP*dt;if(w.d>=0){const r=along(w.pts,Math.min(w.d,w.pl));if(r){w.g.position.set(r[0],FL+.45*Math.max(0,(w.d-(w.pl-.9))/.9),r[1]);w.g.rotation.y=r[2]}if(w.d>=w.pl){w.g.visible=false;w.st='tail';w.d=0;w.pts=[[-73.3,23.6],[w.x,24.1]];w.pl=plen(w.pts)}}}
+        else if(w.st==='tail'){w.d+=SP*.8*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],FL,r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.st='wait';w.g.rotation.y=0}}}
       }
       for(const w of leavers){
-        w.g.pose(w.d*7,w.st==='go'?1:0,t)
-        if(w.st==='go'){w.d+=SP*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],(w.d<1.1?FL+.35*Math.sin(Math.min(1,w.d/1.1)*PI/2)*(w.d<.55?1:0):FL)+.03*abs(sin(w.d*7)),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.g.visible=false;w.st='off'}}}
+        w.g.pose(w.d*4.74,w.st==='go'?1:0,t)
+        if(w.st==='go'){w.d+=SP*dt;if(w.d>=0){w.g.visible=true;const r=along(w.pts,Math.min(w.d,w.pl));w.g.position.set(r[0],FL+.45*Math.max(0,1-w.d/.9),r[1]);w.g.rotation.y=r[2];if(w.d>=w.pl){w.g.visible=false;w.st='off'}}}
       }
+      // draw every figure: the walkers by their own position, the riders by their boat seat (so they climb the lift with it)
+      crowd.begin()
+      for(const w of [...boarders,...leavers]){
+        if(!w.g.visible)continue
+        qy.setFromAxisAngle(UPV,w.g.rotation.y);sc.setScalar(w.g.t.height)
+        mm.compose(w.g.position,qy,sc);crowd.draw(w.g.t,t,mm,w.g.walk)
+      }
+      for(const b of boats){
+        b.g.updateMatrix()
+        b.riders.forEach((r,q)=>{
+          qy.setFromAxisAngle(UPV,PI/2);sc.setScalar(r.height);sp.set(-1.0+q*.9,.4,0)
+          mm.compose(sp,qy,sc).premultiply(b.g.matrix);crowd.draw(r,t,mm,null)
+        })
+      }
+      crowd.end()
     })
     const mist=Array.from({length:8},(_,k)=>{const m=new T.Mesh(new T.SphereGeometry(.5,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));scene.add(m);return m})
     motion.push(t=>mist.forEach((m,k)=>{const u=((t*.4+k/8)%1),a=k*.8;m.position.set(-52.4+1.6*cos(a)+u*.6,1+u*3,Z+1.6*sin(a));m.scale.setScalar(.5+u*1.1);m.material.opacity=.38*(1-u)}))
